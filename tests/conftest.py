@@ -26,8 +26,12 @@ def config_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path
 
 
 @pytest.fixture(scope="session")
-def shows() -> dict[str, Show]:
-    found, errors = discover(None)
+def shows(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Show]:
+    # Set up before any test's config_dir, so it needs its own empty config dir: the
+    # real one may hold IMDb data, which would fill in the rule playlists.
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("PLEXLISTS_CONFIG_DIR", str(tmp_path_factory.mktemp("shows-config")))
+        found, errors = discover(None)
     assert not errors
     return found
 
