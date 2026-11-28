@@ -16,28 +16,28 @@ description = "The main story across all three seasons"
 poster_from = "Pilot"
 episodes = [
     [1, "Pilot", "Friday night"],
-    [1, "Down in the Ground Where the Dead Men Go"],
-    [1, "A Well Respected Man"],
-    [1, "Goodbye Blue Sky"],
-    [1, "If I Ever Leave This World Alive"],
-    [1, "The Bride Wore Black"],
-    [1, "Past Is Prologue"],
-    [1, "Everything Is Broken"],
-    [2, "The Opposite of Hallelujah", "Saturday"],
-    [2, "The Cord and the Ax"],
-    [2, "This Woman's Work"],
-    [2, "Slouching Towards Bethlehem"],
-    [2, "Bottom of the World"],
-    [2, "All Things Must Pass"],
-    [2, "I Almost Prayed"],
-    [3, "The World We Seize", "Sunday"],
-    [3, "The Last Unicorns"],
-    [3, "The Broken Bough"],
-    [3, "Where the Apples Fell"],
-    [3, "My Name Is Datak Tarr and I Have Come to Kill You"],
-    [3, "Ostinato in White"],
-    [3, "The Awakening"],
-    [3, "Upon the March We Fittest Die", "Finale"],
+    [1, "Down in the Ground Where the Dead Men Go", { imdb = "tt2361364" }],
+    [1, "A Well Respected Man", { imdb = "tt2258126" }],
+    [1, "Goodbye Blue Sky", { imdb = "tt2429004" }],
+    [1, "If I Ever Leave This World Alive", { imdb = "tt2552422" }],
+    [1, "The Bride Wore Black", { imdb = "tt2486182" }],
+    [1, "Past Is Prologue", { imdb = "tt2501006" }],
+    [1, "Everything Is Broken", { imdb = "tt2501010" }],
+    [2, "The Opposite of Hallelujah", "Saturday", { imdb = "tt2917404" }],
+    [2, "The Cord and the Ax", { imdb = "tt3522400" }],
+    [2, "This Woman's Work", { imdb = "tt3574714" }],
+    [2, "Slouching Towards Bethlehem", { imdb = "tt3522406" }],
+    [2, "Bottom of the World", { imdb = "tt3574688" }],
+    [2, "All Things Must Pass", { imdb = "tt3574728" }],
+    [2, "I Almost Prayed", { imdb = "tt3574732" }],
+    [3, "The World We Seize", "Sunday", { imdb = "tt4378634" }],
+    [3, "The Last Unicorns", { imdb = "tt4708590" }],
+    [3, "The Broken Bough", { imdb = "tt4488892" }],
+    [3, "Where the Apples Fell", { imdb = "tt4546818" }],
+    [3, "My Name Is Datak Tarr and I Have Come to Kill You", { imdb = "tt4615452" }],
+    [3, "Ostinato in White", { imdb = "tt4869050" }],
+    [3, "The Awakening", { imdb = "tt4889058" }],
+    [3, "Upon the March We Fittest Die", "Finale", { imdb = "tt4967064" }],
 ]
 
 [[playlists]]
@@ -46,16 +46,16 @@ name = "Irisa and the Kaziri"
 description = "Irisa's visions and the ship buried under the town"
 poster_from = "Bottom of the World"
 episodes = [
-    [1, "The Devil in the Dark"],
-    [1, "Goodbye Blue Sky"],
-    [1, "Past Is Prologue"],
-    [1, "Everything Is Broken"],
-    [2, "The Opposite of Hallelujah"],
-    [2, "The Cord and the Ax"],
-    [2, "Bottom of the World"],
-    [2, "Doll Parts"],
-    [2, "All Things Must Pass"],
-    [2, "I Almost Prayed"],
+    [1, "The Devil in the Dark", { imdb = "tt2444182" }],
+    [1, "Goodbye Blue Sky", { imdb = "tt2429004" }],
+    [1, "Past Is Prologue", { imdb = "tt2501006" }],
+    [1, "Everything Is Broken", { imdb = "tt2501010" }],
+    [2, "The Opposite of Hallelujah", { imdb = "tt2917404" }],
+    [2, "The Cord and the Ax", { imdb = "tt3522400" }],
+    [2, "Bottom of the World", { imdb = "tt3574688" }],
+    [2, "Doll Parts", { imdb = "tt3522410" }],
+    [2, "All Things Must Pass", { imdb = "tt3574728" }],
+    [2, "I Almost Prayed", { imdb = "tt3574732" }],
 ]
 
 [[playlists]]
@@ -65,16 +65,16 @@ description = "Datak, Stahma and Alak"
 poster_from = "My Name Is Datak Tarr and I Have Come to Kill You"
 episodes = [
     [1, "Pilot"],
-    [1, "A Well Respected Man"],
-    [1, "The Bride Wore Black"],
-    [1, "Everything Is Broken"],
-    [2, "In My Secret Life"],
-    [2, "The Cord and the Ax"],
-    [2, "This Woman's Work"],
-    [2, "I Almost Prayed"],
-    [3, "The Broken Bough"],
-    [3, "Where the Apples Fell"],
-    [3, "My Name Is Datak Tarr and I Have Come to Kill You"],
+    [1, "A Well Respected Man", { imdb = "tt2258126" }],
+    [1, "The Bride Wore Black", { imdb = "tt2486182" }],
+    [1, "Everything Is Broken", { imdb = "tt2501010" }],
+    [2, "In My Secret Life", { imdb = "tt3574726" }],
+    [2, "The Cord and the Ax", { imdb = "tt3522400" }],
+    [2, "This Woman's Work", { imdb = "tt3574714" }],
+    [2, "I Almost Prayed", { imdb = "tt3574732" }],
+    [3, "The Broken Bough", { imdb = "tt4488892" }],
+    [3, "Where the Apples Fell", { imdb = "tt4546818" }],
+    [3, "My Name Is Datak Tarr and I Have Come to Kill You", { imdb = "tt4615452" }],
 ]
 
 [[playlists]]
@@ -83,16 +83,16 @@ name = "The Omec"
 description = "The season three arc"
 poster_from = "The Last Unicorns"
 episodes = [
-    [3, "The World We Seize"],
-    [3, "The Last Unicorns"],
-    [3, "The Broken Bough"],
-    [3, "Dead Air"],
-    [3, "The Beauty of Our Weapons"],
-    [3, "Ostinato in White"],
-    [3, "When Twilight Dims the Sky Above"],
-    [3, "Of a Demon in My View"],
-    [3, "The Awakening"],
-    [3, "Upon the March We Fittest Die"],
+    [3, "The World We Seize", { imdb = "tt4378634" }],
+    [3, "The Last Unicorns", { imdb = "tt4708590" }],
+    [3, "The Broken Bough", { imdb = "tt4488892" }],
+    [3, "Dead Air", { imdb = "tt4714790" }],
+    [3, "The Beauty of Our Weapons", { imdb = "tt4615446" }],
+    [3, "Ostinato in White", { imdb = "tt4869050" }],
+    [3, "When Twilight Dims the Sky Above", { imdb = "tt4912576" }],
+    [3, "Of a Demon in My View", { imdb = "tt4932812" }],
+    [3, "The Awakening", { imdb = "tt4889058" }],
+    [3, "Upon the March We Fittest Die", { imdb = "tt4967064" }],
 ]
 
 [[playlists]]
@@ -101,12 +101,12 @@ name = "Best Standalones"
 description = "Self-contained stories from around town"
 poster_from = "I Just Wasn't Made for These Times"
 episodes = [
-    [1, "The Devil in the Dark"],
-    [1, "The Serpent's Egg"],
-    [1, "Brothers in Arms"],
-    [1, "I Just Wasn't Made for These Times"],
-    [2, "Put the Damage On"],
-    [2, "Painted from Memory"],
+    [1, "The Devil in the Dark", { imdb = "tt2444182" }],
+    [1, "The Serpent's Egg", { imdb = "tt2445688" }],
+    [1, "Brothers in Arms", { imdb = "tt2429000" }],
+    [1, "I Just Wasn't Made for These Times", { imdb = "tt2401299" }],
+    [2, "Putting the Damage On", { imdb = "tt3522404" }],
+    [2, "Painted from Memory", { imdb = "tt3574704" }],
 ]
 
 [[playlists]]

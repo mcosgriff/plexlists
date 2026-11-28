@@ -52,21 +52,21 @@ name = "Weekend Binge"
 description = "The essential episodes, ending with The Wrath of Khan"
 poster_from = "The City on the Edge of Forever"
 episodes = [
-    [1, "Where No Man Has Gone Before", "Friday night"],
-    [1, "The Corbomite Maneuver"],
-    [1, "Balance of Terror"],
-    [1, "Arena"],
-    [1, "Space Seed"],
-    [1, "The Devil in the Dark", "Saturday"],
-    [1, "Errand of Mercy"],
-    [1, "The City on the Edge of Forever"],
-    [2, "Amok Time"],
-    [2, "Mirror, Mirror"],
-    [2, "The Doomsday Machine"],
-    [2, "Journey to Babel", "Sunday"],
-    [2, "The Trouble with Tribbles"],
-    [3, "The Enterprise Incident"],
-    [3, "The Tholian Web"],
+    [1, "Where No Man Has Gone Before", "Friday night", { imdb = "tt0061027" }],
+    [1, "The Corbomite Maneuver", { imdb = "tt0708458" }],
+    [1, "Balance of Terror", { imdb = "tt0708420" }],
+    [1, "Arena", { imdb = "tt0708418" }],
+    [1, "Space Seed", { imdb = "tt0708447" }],
+    [1, "The Devil in the Dark", "Saturday", { imdb = "tt0708460" }],
+    [1, "Errand of Mercy", { imdb = "tt0708429" }],
+    [1, "The City on the Edge of Forever", { imdb = "tt0708455" }],
+    [2, "Amok Time", { imdb = "tt0708416" }],
+    [2, "Mirror, Mirror", { imdb = "tt0708438" }],
+    [2, "The Doomsday Machine", { imdb = "tt0708461" }],
+    [2, "Journey to Babel", "Sunday", { imdb = "tt0708434" }],
+    [2, "The Trouble with Tribbles", { imdb = "tt0708480" }],
+    [3, "The Enterprise Incident", { imdb = "tt0708464" }],
+    [3, "The Tholian Web", { imdb = "tt0708479" }],
     { film = "wrath_of_khan" },
 ]
 
@@ -76,12 +76,12 @@ name = "The Klingons"
 description = "The Empire, from the Organian treaty to Khitomer"
 poster_from = "Errand of Mercy"
 episodes = [
-    [1, "Errand of Mercy", "First appearance of the Klingons"],
-    [2, "Friday's Child"],
-    [2, "The Trouble with Tribbles"],
-    [2, "A Private Little War"],
-    [3, "Day of the Dove"],
-    [3, "Elaan of Troyius"],
+    [1, "Errand of Mercy", "First appearance of the Klingons", { imdb = "tt0708429" }],
+    [2, "Friday's Child", { imdb = "tt0708431" }],
+    [2, "The Trouble with Tribbles", { imdb = "tt0708480" }],
+    [2, "A Private Little War", { imdb = "tt0708413" }],
+    [3, "Day of the Dove", { imdb = "tt0708427" }],
+    [3, "Elaan of Troyius", { imdb = "tt0708428" }],
     { film = "undiscovered_country" },
 ]
 
@@ -91,9 +91,9 @@ name = "The Romulans"
 description = "The Neutral Zone and the people behind it"
 poster_from = "Balance of Terror"
 episodes = [
-    [1, "Balance of Terror"],
-    [2, "The Deadly Years"],
-    [3, "The Enterprise Incident"],
+    [1, "Balance of Terror", { imdb = "tt0708420" }],
+    [2, "The Deadly Years", { imdb = "tt0708459" }],
+    [3, "The Enterprise Incident", { imdb = "tt0708464" }],
 ]
 
 [[playlists]]
@@ -102,14 +102,14 @@ name = "Spock"
 description = "The episodes that define him"
 poster_from = "Amok Time"
 episodes = [
-    [1, "The Menagerie (1)"],
-    [1, "The Menagerie (2)"],
-    [1, "The Galileo Seven"],
-    [1, "This Side of Paradise"],
-    [2, "Amok Time"],
-    [2, "Journey to Babel"],
-    [3, "The Enterprise Incident"],
-    [3, "All Our Yesterdays"],
+    [1, "The Menagerie (1)", { imdb = "tt0394904" }],
+    [1, "The Menagerie (2)", { imdb = "tt0708472" }],
+    [1, "The Galileo Seven", { imdb = "tt0708465" }],
+    [1, "This Side of Paradise", { imdb = "tt0708483" }],
+    [2, "Amok Time", { imdb = "tt0708416" }],
+    [2, "Journey to Babel", { imdb = "tt0708434" }],
+    [3, "The Enterprise Incident", { imdb = "tt0708464" }],
+    [3, "All Our Yesterdays", { imdb = "tt0708415" }],
 ]
 
 [[playlists]]
@@ -118,7 +118,7 @@ name = "The Genesis Trilogy"
 description = "Space Seed and the three films that follow from it"
 poster_from = "wrath_of_khan"
 episodes = [
-    [1, "Space Seed"],
+    [1, "Space Seed", { imdb = "tt0708447" }],
     { film = "wrath_of_khan" },
     { film = "search_for_spock" },
     { film = "voyage_home" },
@@ -130,11 +130,11 @@ name = "The Funny Ones"
 description = "Tribbles, gangsters and Harry Mudd"
 poster_from = "The Trouble with Tribbles"
 episodes = [
-    [1, "Mudd's Women"],
-    [1, "Shore Leave"],
-    [2, "I, Mudd"],
-    [2, "The Trouble with Tribbles"],
-    [2, "A Piece of the Action"],
+    [1, "Mudd's Women", { imdb = "tt0708439" }],
+    [1, "Shore Leave", { imdb = "tt0708446" }],
+    [2, "I, Mudd", { imdb = "tt0708432" }],
+    [2, "The Trouble with Tribbles", { imdb = "tt0708480" }],
+    [2, "A Piece of the Action", { imdb = "tt0708412" }],
     { film = "voyage_home" },
 ]
 
@@ -144,10 +144,10 @@ name = "Time Travel"
 description = "Trips to the past, and the cost of changing it"
 poster_from = "Tomorrow Is Yesterday"
 episodes = [
-    [1, "Tomorrow Is Yesterday"],
-    [1, "The City on the Edge of Forever"],
-    [2, "Assignment: Earth"],
-    [3, "All Our Yesterdays"],
+    [1, "Tomorrow Is Yesterday", { imdb = "tt0708484" }],
+    [1, "The City on the Edge of Forever", { imdb = "tt0708455" }],
+    [2, "Assignment: Earth", { imdb = "tt0708419" }],
+    [3, "All Our Yesterdays", { imdb = "tt0708415" }],
     { film = "voyage_home" },
 ]
 
@@ -157,17 +157,17 @@ name = "Picked Up Later"
 description = "Episodes that later Star Trek series returned to"
 poster_from = "Mirror, Mirror"
 episodes = [
-    [1, "The Naked Time", "The Next Generation: The Naked Now"],
-    [1, "The Menagerie (1)", "Discovery and Strange New Worlds"],
-    [1, "The Menagerie (2)"],
-    [1, "Balance of Terror", "Strange New Worlds: A Quality of Mercy"],
-    [1, "Space Seed", "The Wrath of Khan"],
-    [1, "Errand of Mercy", "Kor returns in Deep Space Nine"],
-    [2, "Mirror, Mirror", "The Mirror Universe"],
-    [2, "Journey to Babel", "Sarek returns in The Next Generation"],
-    [2, "The Trouble with Tribbles", "Deep Space Nine: Trials and Tribble-ations"],
-    [3, "Day of the Dove", "Kang returns in Deep Space Nine"],
-    [3, "The Tholian Web", "Enterprise: In a Mirror, Darkly"],
+    [1, "The Naked Time", "The Next Generation: The Naked Now", { imdb = "tt0708473" }],
+    [1, "The Menagerie (1)", "Discovery and Strange New Worlds", { imdb = "tt0394904" }],
+    [1, "The Menagerie (2)", { imdb = "tt0708472" }],
+    [1, "Balance of Terror", "Strange New Worlds: A Quality of Mercy", { imdb = "tt0708420" }],
+    [1, "Space Seed", "The Wrath of Khan", { imdb = "tt0708447" }],
+    [1, "Errand of Mercy", "Kor returns in Deep Space Nine", { imdb = "tt0708429" }],
+    [2, "Mirror, Mirror", "The Mirror Universe", { imdb = "tt0708438" }],
+    [2, "Journey to Babel", "Sarek returns in The Next Generation", { imdb = "tt0708434" }],
+    [2, "The Trouble with Tribbles", "Deep Space Nine: Trials and Tribble-ations", { imdb = "tt0708480" }],
+    [3, "Day of the Dove", "Kang returns in Deep Space Nine", { imdb = "tt0708427" }],
+    [3, "The Tholian Web", "Enterprise: In a Mirror, Darkly", { imdb = "tt0708479" }],
 ]
 
 [[playlists]]
@@ -176,19 +176,19 @@ name = "Guest Stars"
 description = "Familiar faces from the 1960s"
 poster_from = "Space Seed"
 episodes = [
-    [1, "Where No Man Has Gone Before", "Sally Kellerman, Gary Lockwood"],
-    [1, "Mudd's Women", "Roger C. Carmel"],
-    [1, "What Are Little Girls Made Of?", "Ted Cassidy"],
-    [1, "Miri", "Kim Darby"],
-    [1, "Balance of Terror", "Mark Lenard, before he played Sarek"],
-    [1, "Space Seed", "Ricardo Montalban"],
-    [1, "The City on the Edge of Forever", "Joan Collins"],
-    [2, "The Doomsday Machine", "William Windom"],
-    [2, "Journey to Babel", "Mark Lenard as Sarek"],
-    [2, "Friday's Child", "Julie Newmar"],
-    [2, "Assignment: Earth", "Teri Garr"],
-    [3, "Day of the Dove", "Michael Ansara"],
-    [3, "Let That Be Your Last Battlefield", "Frank Gorshin"],
+    [1, "Where No Man Has Gone Before", "Sally Kellerman, Gary Lockwood", { imdb = "tt0061027" }],
+    [1, "Mudd's Women", "Roger C. Carmel", { imdb = "tt0708439" }],
+    [1, "What Are Little Girls Made Of?", "Ted Cassidy", { imdb = "tt0708486" }],
+    [1, "Miri", "Kim Darby", { imdb = "tt0394905" }],
+    [1, "Balance of Terror", "Mark Lenard, before he played Sarek", { imdb = "tt0708420" }],
+    [1, "Space Seed", "Ricardo Montalban", { imdb = "tt0708447" }],
+    [1, "The City on the Edge of Forever", "Joan Collins", { imdb = "tt0708455" }],
+    [2, "The Doomsday Machine", "William Windom", { imdb = "tt0708461" }],
+    [2, "Journey to Babel", "Mark Lenard as Sarek", { imdb = "tt0708434" }],
+    [2, "Friday's Child", "Julie Newmar", { imdb = "tt0708431" }],
+    [2, "Assignment: Earth", "Teri Garr", { imdb = "tt0708419" }],
+    [3, "Day of the Dove", "Michael Ansara", { imdb = "tt0708427" }],
+    [3, "Let That Be Your Last Battlefield", "Frank Gorshin", { imdb = "tt0708435" }],
 ]
 
 [[playlists]]

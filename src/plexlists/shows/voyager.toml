@@ -17,30 +17,30 @@ name = "Weekend Binge"
 description = "The essential episodes, from Caretaker to Endgame"
 poster_from = "Year of Hell (1)"
 episodes = [
-    [1, "Caretaker", "Friday night"],
-    [1, "Eye of the Needle"],
-    [2, "Death Wish"],
-    [2, "Tuvix"],
-    [3, "Future's End (1)"],
-    [3, "Future's End (2)"],
-    [3, "Distant Origin"],
-    [3, "Scorpion (1)", "Saturday"],
-    [4, "Scorpion (2)"],
-    [4, "Year of Hell (1)"],
-    [4, "Year of Hell (2)"],
-    [4, "Message in a Bottle"],
-    [4, "Living Witness"],
-    [5, "Timeless"],
-    [5, "Bride of Chaotica!"],
-    [5, "Dark Frontier"],
-    [5, "Equinox (1)", "Sunday"],
-    [6, "Equinox (2)"],
-    [6, "Tinker, Tenor, Doctor, Spy"],
-    [6, "Pathfinder"],
-    [6, "Blink of an Eye"],
-    [7, "Body and Soul"],
-    [7, "Author, Author"],
-    [7, "Endgame", "Finale"],
+    [1, "Caretaker", "Friday night", { imdb = "tt0114530" }],
+    [1, "Eye of the Needle", { imdb = "tt0708891" }],
+    [2, "Death Wish", { imdb = "tt0708875" }],
+    [2, "Tuvix", { imdb = "tt0709000" }],
+    [3, "Future's End (1)", { imdb = "tt0708902" }],
+    [3, "Future's End (2)", { imdb = "tt0708903" }],
+    [3, "Distant Origin", { imdb = "tt0708878" }],
+    [3, "Scorpion (1)", "Saturday", { imdb = "tt0708968" }],
+    [4, "Scorpion (2)", { imdb = "tt0708969" }],
+    [4, "Year of Hell (1)", { imdb = "tt0709014" }],
+    [4, "Year of Hell (2)", { imdb = "tt0709015" }],
+    [4, "Message in a Bottle", { imdb = "tt0708931" }],
+    [4, "Living Witness", { imdb = "tt0708926" }],
+    [5, "Timeless", { imdb = "tt0708997" }],
+    [5, "Bride of Chaotica!", { imdb = "tt0708860" }],
+    [5, "Dark Frontier", { imdb = "tt0394910" }],
+    [5, "Equinox (1)", "Sunday", { imdb = "tt0708887" }],
+    [6, "Equinox (2)", { imdb = "tt0708888" }],
+    [6, "Tinker, Tenor, Doctor, Spy", { imdb = "tt0708998" }],
+    [6, "Pathfinder", { imdb = "tt0708944" }],
+    [6, "Blink of an Eye", { imdb = "tt0708856" }],
+    [7, "Body and Soul", { imdb = "tt0708859" }],
+    [7, "Author, Author", { imdb = "tt0708851" }],
+    [7, "Endgame", "Finale", { imdb = "tt0394911" }],
 ]
 
 [[playlists]]
@@ -49,21 +49,21 @@ name = "The Borg"
 description = "Voyager against the Collective"
 poster_from = "Scorpion (1)"
 episodes = [
-    [3, "Unity"],
-    [3, "Scorpion (1)"],
-    [4, "Scorpion (2)"],
-    [4, "The Gift"],
-    [4, "The Raven"],
-    [5, "Drone"],
-    [5, "Infinite Regress"],
-    [5, "Dark Frontier"],
-    [6, "Survival Instinct"],
-    [6, "Collective"],
-    [6, "Child's Play"],
-    [6, "Unimatrix Zero (1)"],
-    [7, "Unimatrix Zero (2)"],
-    [7, "Imperfection"],
-    [7, "Endgame"],
+    [3, "Unity", { imdb = "tt0709005" }],
+    [3, "Scorpion (1)", { imdb = "tt0708968" }],
+    [4, "Scorpion (2)", { imdb = "tt0708969" }],
+    [4, "The Gift", { imdb = "tt0708982" }],
+    [4, "The Raven", { imdb = "tt0708988" }],
+    [5, "Drone", { imdb = "tt0708882" }],
+    [5, "Infinite Regress", { imdb = "tt0708913" }],
+    [5, "Dark Frontier", { imdb = "tt0394910" }],
+    [6, "Survival Instinct", { imdb = "tt0708974" }],
+    [6, "Collective", { imdb = "tt0708867" }],
+    [6, "Child's Play", { imdb = "tt0708864" }],
+    [6, "Unimatrix Zero (1)", { imdb = "tt0709003" }],
+    [7, "Unimatrix Zero (2)", { imdb = "tt0709004" }],
+    [7, "Imperfection", { imdb = "tt0708911" }],
+    [7, "Endgame", { imdb = "tt0394911" }],
 ]
 
 [[playlists]]
@@ -72,17 +72,17 @@ name = "Seven of Nine"
 description = "From drone to individual"
 poster_from = "The Gift"
 episodes = [
-    [4, "The Gift"],
-    [4, "The Raven"],
-    [4, "One"],
-    [5, "Drone"],
-    [5, "Infinite Regress"],
-    [5, "Dark Frontier"],
-    [5, "Someone to Watch Over Me"],
-    [6, "Survival Instinct"],
-    [7, "Imperfection"],
-    [7, "Body and Soul"],
-    [7, "Human Error"],
+    [4, "The Gift", { imdb = "tt0708982" }],
+    [4, "The Raven", { imdb = "tt0708988" }],
+    [4, "One", { imdb = "tt0708941" }],
+    [5, "Drone", { imdb = "tt0708882" }],
+    [5, "Infinite Regress", { imdb = "tt0708913" }],
+    [5, "Dark Frontier", { imdb = "tt0394910" }],
+    [5, "Someone to Watch Over Me", { imdb = "tt0708971" }],
+    [6, "Survival Instinct", { imdb = "tt0708974" }],
+    [7, "Imperfection", { imdb = "tt0708911" }],
+    [7, "Body and Soul", { imdb = "tt0708859" }],
+    [7, "Human Error", { imdb = "tt0708909" }],
 ]
 
 [[playlists]]
@@ -91,22 +91,22 @@ name = "The Doctor"
 description = "Please state the nature of the medical emergency"
 poster_from = "Tinker, Tenor, Doctor, Spy"
 episodes = [
-    [1, "Heroes and Demons"],
-    [2, "Projections"],
-    [2, "Lifesigns"],
-    [3, "Real Life"],
-    [4, "Message in a Bottle"],
-    [4, "Living Witness"],
-    [5, "Latent Image"],
-    [5, "Someone to Watch Over Me"],
-    [6, "Tinker, Tenor, Doctor, Spy"],
-    [6, "Virtuoso"],
-    [6, "Life Line"],
-    [7, "Critical Care"],
-    [7, "Body and Soul"],
-    [7, "Flesh and Blood"],
-    [7, "Author, Author"],
-    [7, "Renaissance Man"],
+    [1, "Heroes and Demons", { imdb = "tt0708906" }],
+    [2, "Projections", { imdb = "tt0708949" }],
+    [2, "Lifesigns", { imdb = "tt0708923" }],
+    [3, "Real Life", { imdb = "tt0708954" }],
+    [4, "Message in a Bottle", { imdb = "tt0708931" }],
+    [4, "Living Witness", { imdb = "tt0708926" }],
+    [5, "Latent Image", { imdb = "tt0708920" }],
+    [5, "Someone to Watch Over Me", { imdb = "tt0708971" }],
+    [6, "Tinker, Tenor, Doctor, Spy", { imdb = "tt0708998" }],
+    [6, "Virtuoso", { imdb = "tt0709006" }],
+    [6, "Life Line", { imdb = "tt0708922" }],
+    [7, "Critical Care", { imdb = "tt0708870" }],
+    [7, "Body and Soul", { imdb = "tt0708859" }],
+    [7, "Flesh and Blood", { imdb = "tt0394912" }],
+    [7, "Author, Author", { imdb = "tt0708851" }],
+    [7, "Renaissance Man", { imdb = "tt0708957" }],
 ]
 
 [[playlists]]
@@ -115,9 +115,9 @@ name = "Q in the Delta Quadrant"
 description = "The Continuum comes calling"
 poster_from = "Death Wish"
 episodes = [
-    [2, "Death Wish"],
-    [3, "The Q and the Grey"],
-    [7, "Q2"],
+    [2, "Death Wish", { imdb = "tt0708875" }],
+    [3, "The Q and the Grey", { imdb = "tt0708987" }],
+    [7, "Q2", { imdb = "tt0708952" }],
 ]
 
 [[playlists]]
@@ -126,18 +126,18 @@ name = "Time Travel"
 description = "Temporal mechanics, and the headaches they cause"
 poster_from = "Timeless"
 episodes = [
-    [1, "Time and Again"],
-    [1, "Eye of the Needle"],
-    [3, "Future's End (1)"],
-    [3, "Future's End (2)"],
-    [3, "Before and After"],
-    [4, "Year of Hell (1)"],
-    [4, "Year of Hell (2)"],
-    [5, "Timeless"],
-    [5, "Relativity"],
-    [6, "Blink of an Eye"],
-    [7, "Shattered"],
-    [7, "Endgame"],
+    [1, "Time and Again", { imdb = "tt0708996" }],
+    [1, "Eye of the Needle", { imdb = "tt0708891" }],
+    [3, "Future's End (1)", { imdb = "tt0708902" }],
+    [3, "Future's End (2)", { imdb = "tt0708903" }],
+    [3, "Before and After", { imdb = "tt0708855" }],
+    [4, "Year of Hell (1)", { imdb = "tt0709014" }],
+    [4, "Year of Hell (2)", { imdb = "tt0709015" }],
+    [5, "Timeless", { imdb = "tt0708997" }],
+    [5, "Relativity", { imdb = "tt0708955" }],
+    [6, "Blink of an Eye", { imdb = "tt0708856" }],
+    [7, "Shattered", { imdb = "tt0708970" }],
+    [7, "Endgame", { imdb = "tt0394911" }],
 ]
 
 [[playlists]]
@@ -146,13 +146,13 @@ name = "The Hirogen"
 description = "The hunters"
 poster_from = "Prey"
 episodes = [
-    [4, "Message in a Bottle"],
-    [4, "Hunters"],
-    [4, "Prey"],
-    [4, "The Killing Game (1)"],
-    [4, "The Killing Game (2)"],
-    [6, "Tsunkatse"],
-    [7, "Flesh and Blood"],
+    [4, "Message in a Bottle", { imdb = "tt0708931" }],
+    [4, "Hunters", { imdb = "tt0708910" }],
+    [4, "Prey", { imdb = "tt0708947" }],
+    [4, "The Killing Game (1)", { imdb = "tt0394913" }],
+    [4, "The Killing Game (2)", { imdb = "tt0708985" }],
+    [6, "Tsunkatse", { imdb = "tt0708999" }],
+    [7, "Flesh and Blood", { imdb = "tt0394912" }],
 ]
 
 [[playlists]]
@@ -161,15 +161,15 @@ name = "Contact with Home"
 description = "Every message that got through to the Alpha Quadrant"
 poster_from = "Pathfinder"
 episodes = [
-    [1, "Eye of the Needle"],
-    [4, "Message in a Bottle"],
-    [4, "Hunters"],
-    [4, "Hope and Fear"],
-    [6, "Pathfinder"],
-    [6, "Life Line"],
-    [7, "Inside Man"],
-    [7, "Author, Author"],
-    [7, "Endgame"],
+    [1, "Eye of the Needle", { imdb = "tt0708891" }],
+    [4, "Message in a Bottle", { imdb = "tt0708931" }],
+    [4, "Hunters", { imdb = "tt0708910" }],
+    [4, "Hope and Fear", { imdb = "tt0708908" }],
+    [6, "Pathfinder", { imdb = "tt0708944" }],
+    [6, "Life Line", { imdb = "tt0708922" }],
+    [7, "Inside Man", { imdb = "tt0708916" }],
+    [7, "Author, Author", { imdb = "tt0708851" }],
+    [7, "Endgame", { imdb = "tt0394911" }],
 ]
 
 [[playlists]]
@@ -178,13 +178,13 @@ name = "Holodeck Stories"
 description = "Captain Proton, Fair Haven and other programs gone wrong"
 poster_from = "Bride of Chaotica!"
 episodes = [
-    [1, "Heroes and Demons"],
-    [3, "Worst Case Scenario"],
-    [4, "The Killing Game (1)"],
-    [4, "The Killing Game (2)"],
-    [5, "Bride of Chaotica!"],
-    [6, "Fair Haven"],
-    [6, "Spirit Folk"],
+    [1, "Heroes and Demons", { imdb = "tt0708906" }],
+    [3, "Worst Case Scenario", { imdb = "tt0709013" }],
+    [4, "The Killing Game (1)", { imdb = "tt0394913" }],
+    [4, "The Killing Game (2)", { imdb = "tt0708985" }],
+    [5, "Bride of Chaotica!", { imdb = "tt0708860" }],
+    [6, "Fair Haven", { imdb = "tt0708893" }],
+    [6, "Spirit Folk", { imdb = "tt0708972" }],
 ]
 
 [[playlists]]
@@ -193,20 +193,20 @@ name = "Guest Stars"
 description = "Familiar faces a long way from home"
 poster_from = "Tsunkatse"
 episodes = [
-    [2, "Death Wish", "John de Lancie, Jonathan Frakes"],
-    [2, "Investigations", "A cameo by the future King Abdullah II of Jordan"],
-    [2, "The Thaw", "Michael McKean"],
-    [3, "Flashback", "George Takei, Grace Lee Whitney"],
-    [3, "Future's End (1)", "Sarah Silverman, Ed Begley Jr."],
-    [3, "Future's End (2)"],
-    [4, "Year of Hell (1)", "Kurtwood Smith"],
-    [4, "Year of Hell (2)"],
-    [4, "Concerning Flight", "John Rhys-Davies"],
-    [4, "Message in a Bottle", "Andy Dick"],
-    [5, "Think Tank", "Jason Alexander"],
-    [6, "Pathfinder", "Dwight Schultz, Marina Sirtis"],
-    [6, "Tsunkatse", "Dwayne Johnson"],
-    [6, "Good Shepherd", "A cameo by Tom Morello"],
+    [2, "Death Wish", "John de Lancie, Jonathan Frakes", { imdb = "tt0708875" }],
+    [2, "Investigations", "A cameo by the future King Abdullah II of Jordan", { imdb = "tt0708917" }],
+    [2, "The Thaw", "Michael McKean", { imdb = "tt0708990" }],
+    [3, "Flashback", "George Takei, Grace Lee Whitney", { imdb = "tt0708897" }],
+    [3, "Future's End (1)", "Sarah Silverman, Ed Begley Jr.", { imdb = "tt0708902" }],
+    [3, "Future's End (2)", { imdb = "tt0708903" }],
+    [4, "Year of Hell (1)", "Kurtwood Smith", { imdb = "tt0709014" }],
+    [4, "Year of Hell (2)", { imdb = "tt0709015" }],
+    [4, "Concerning Flight", "John Rhys-Davies", { imdb = "tt0708868" }],
+    [4, "Message in a Bottle", "Andy Dick", { imdb = "tt0708931" }],
+    [5, "Think Tank", "Jason Alexander", { imdb = "tt0708993" }],
+    [6, "Pathfinder", "Dwight Schultz, Marina Sirtis", { imdb = "tt0708944" }],
+    [6, "Tsunkatse", "Dwayne Johnson", { imdb = "tt0708999" }],
+    [6, "Good Shepherd", "A cameo by Tom Morello", { imdb = "tt0708904" }],
 ]
 
 [[playlists]]

@@ -42,30 +42,30 @@ name = "Weekend Binge"
 description = "The essential episodes, from Farpoint to All Good Things"
 poster_from = "The Inner Light"
 episodes = [
-    [1, "Encounter at Farpoint", "Friday night"],
-    [2, "Elementary, Dear Data"],
-    [2, "The Measure of a Man"],
-    [2, "Q Who"],
-    [3, "Yesterday's Enterprise", "Saturday"],
-    [3, "The Offspring"],
-    [3, "Sins of the Father"],
-    [3, "Sarek"],
-    [3, "The Best of Both Worlds (1)"],
-    [4, "The Best of Both Worlds (2)"],
-    [4, "Family"],
-    [4, "The Drumhead"],
-    [5, "Darmok"],
-    [5, "I, Borg"],
-    [5, "Cause and Effect"],
-    [5, "The Inner Light", "Sunday"],
-    [6, "Relics"],
-    [6, "Chain of Command (1)"],
-    [6, "Chain of Command (2)"],
-    [6, "Tapestry"],
-    [7, "Lower Decks"],
-    [7, "Parallels"],
-    [7, "The Pegasus"],
-    [7, "All Good Things...", "Series finale"],
+    [1, "Encounter at Farpoint", "Friday night", { imdb = "tt0094030" }],
+    [2, "Elementary, Dear Data", { imdb = "tt0708704" }],
+    [2, "The Measure of a Man", { imdb = "tt0708807" }],
+    [2, "Q Who", { imdb = "tt0708758" }],
+    [3, "Yesterday's Enterprise", "Saturday", { imdb = "tt0708845" }],
+    [3, "The Offspring", { imdb = "tt0708814" }],
+    [3, "Sins of the Father", { imdb = "tt0708775" }],
+    [3, "Sarek", { imdb = "tt0708769" }],
+    [3, "The Best of Both Worlds (1)", { imdb = "tt0708785" }],
+    [4, "The Best of Both Worlds (2)", { imdb = "tt0708786" }],
+    [4, "Family", { imdb = "tt0708713" }],
+    [4, "The Drumhead", { imdb = "tt0708793" }],
+    [5, "Darmok", { imdb = "tt0708696" }],
+    [5, "I, Borg", { imdb = "tt0708732" }],
+    [5, "Cause and Effect", { imdb = "tt0162905" }],
+    [5, "The Inner Light", "Sunday", { imdb = "tt0708803" }],
+    [6, "Relics", { imdb = "tt0708764" }],
+    [6, "Chain of Command (1)", { imdb = "tt0708686" }],
+    [6, "Chain of Command (2)", { imdb = "tt0708687" }],
+    [6, "Tapestry", { imdb = "tt0708782" }],
+    [7, "Lower Decks", { imdb = "tt0708745" }],
+    [7, "Parallels", { imdb = "tt0708752" }],
+    [7, "The Pegasus", { imdb = "tt0708817" }],
+    [7, "All Good Things...", "Series finale", { imdb = "tt0111281" }],
 ]
 
 [[playlists]]
@@ -74,13 +74,13 @@ name = "The Borg"
 description = "Every Borg episode in order, plus First Contact"
 poster_from = "The Best of Both Worlds (1)"
 episodes = [
-    [2, "Q Who", "First contact with the Borg"],
-    [3, "The Best of Both Worlds (1)"],
-    [4, "The Best of Both Worlds (2)"],
-    [4, "Family", "Picard's aftermath"],
-    [5, "I, Borg"],
-    [6, "Descent (1)"],
-    [7, "Descent (2)"],
+    [2, "Q Who", "First contact with the Borg", { imdb = "tt0708758" }],
+    [3, "The Best of Both Worlds (1)", { imdb = "tt0708785" }],
+    [4, "The Best of Both Worlds (2)", { imdb = "tt0708786" }],
+    [4, "Family", "Picard's aftermath", { imdb = "tt0708713" }],
+    [5, "I, Borg", { imdb = "tt0708732" }],
+    [6, "Descent (1)", { imdb = "tt0708700" }],
+    [7, "Descent (2)", { imdb = "tt0708701" }],
     { film = "first_contact" },
 ]
 
@@ -90,14 +90,14 @@ name = "Q"
 description = "Every Q episode, Farpoint to the finale"
 poster_from = "Deja Q"
 episodes = [
-    [1, "Encounter at Farpoint"],
-    [1, "Hide and Q"],
-    [2, "Q Who"],
-    [3, "Deja Q"],
-    [4, "Qpid"],
-    [6, "True Q"],
-    [6, "Tapestry"],
-    [7, "All Good Things..."],
+    [1, "Encounter at Farpoint", { imdb = "tt0094030" }],
+    [1, "Hide and Q", { imdb = "tt0708728" }],
+    [2, "Q Who", { imdb = "tt0708758" }],
+    [3, "Deja Q", { imdb = "tt0708699" }],
+    [4, "Qpid", { imdb = "tt0708759" }],
+    [6, "True Q", { imdb = "tt0708834" }],
+    [6, "Tapestry", { imdb = "tt0708782" }],
+    [7, "All Good Things...", { imdb = "tt0111281" }],
 ]
 
 [[playlists]]
@@ -106,20 +106,20 @@ name = "Data Spotlight"
 description = "Data's search for humanity"
 poster_from = "The Measure of a Man"
 episodes = [
-    [1, "Datalore", "Meet Lore"],
-    [2, "Elementary, Dear Data"],
-    [2, "The Measure of a Man"],
-    [3, "The Ensigns of Command"],
-    [3, "The Offspring"],
-    [4, "Brothers"],
-    [4, "Data's Day"],
-    [4, "In Theory"],
-    [5, "Silicon Avatar"],
-    [5, "Hero Worship"],
-    [6, "A Fistful of Datas"],
-    [6, "Descent (1)"],
-    [7, "Descent (2)"],
-    [7, "Inheritance"],
+    [1, "Datalore", "Meet Lore", { imdb = "tt0708698" }],
+    [2, "Elementary, Dear Data", { imdb = "tt0708704" }],
+    [2, "The Measure of a Man", { imdb = "tt0708807" }],
+    [3, "The Ensigns of Command", { imdb = "tt0708796" }],
+    [3, "The Offspring", { imdb = "tt0708814" }],
+    [4, "Brothers", { imdb = "tt0708683" }],
+    [4, "Data's Day", { imdb = "tt0708697" }],
+    [4, "In Theory", { imdb = "tt0708735" }],
+    [5, "Silicon Avatar", { imdb = "tt0708774" }],
+    [5, "Hero Worship", { imdb = "tt0708727" }],
+    [6, "A Fistful of Datas", { imdb = "tt0708669" }],
+    [6, "Descent (1)", { imdb = "tt0708700" }],
+    [7, "Descent (2)", { imdb = "tt0708701" }],
+    [7, "Inheritance", { imdb = "tt0708736" }],
 ]
 
 [[playlists]]
@@ -128,20 +128,20 @@ name = "Picard Spotlight"
 description = "Jean-Luc Picard's defining episodes"
 poster_from = "Tapestry"
 episodes = [
-    [2, "Samaritan Snare"],
-    [3, "Sarek"],
-    [3, "The Best of Both Worlds (1)"],
-    [4, "The Best of Both Worlds (2)"],
-    [4, "Family"],
-    [4, "The Drumhead"],
-    [5, "Darmok"],
-    [5, "The Inner Light"],
-    [6, "Chain of Command (1)"],
-    [6, "Chain of Command (2)"],
-    [6, "Tapestry"],
-    [6, "Lessons"],
-    [7, "The Pegasus"],
-    [7, "All Good Things..."],
+    [2, "Samaritan Snare", { imdb = "tt0708768" }],
+    [3, "Sarek", { imdb = "tt0708769" }],
+    [3, "The Best of Both Worlds (1)", { imdb = "tt0708785" }],
+    [4, "The Best of Both Worlds (2)", { imdb = "tt0708786" }],
+    [4, "Family", { imdb = "tt0708713" }],
+    [4, "The Drumhead", { imdb = "tt0708793" }],
+    [5, "Darmok", { imdb = "tt0708696" }],
+    [5, "The Inner Light", { imdb = "tt0708803" }],
+    [6, "Chain of Command (1)", { imdb = "tt0708686" }],
+    [6, "Chain of Command (2)", { imdb = "tt0708687" }],
+    [6, "Tapestry", { imdb = "tt0708782" }],
+    [6, "Lessons", { imdb = "tt0708741" }],
+    [7, "The Pegasus", { imdb = "tt0708817" }],
+    [7, "All Good Things...", { imdb = "tt0111281" }],
 ]
 
 [[playlists]]
@@ -150,18 +150,18 @@ name = "Worf and the Klingons"
 description = "Worf, his family and Klingon politics"
 poster_from = "Sins of the Father"
 episodes = [
-    [1, "Heart of Glory"],
-    [2, "A Matter of Honor", "Riker serves on a Klingon ship"],
-    [3, "Sins of the Father"],
-    [4, "Reunion"],
-    [4, "Redemption (1)"],
-    [5, "Redemption (2)"],
-    [5, "Ethics"],
-    [6, "Birthright (1)"],
-    [6, "Birthright (2)"],
-    [6, "Rightful Heir"],
-    [7, "Parallels"],
-    [7, "Firstborn"],
+    [1, "Heart of Glory", { imdb = "tt0708726" }],
+    [2, "A Matter of Honor", "Riker serves on a Klingon ship", { imdb = "tt0708670" }],
+    [3, "Sins of the Father", { imdb = "tt0708775" }],
+    [4, "Reunion", { imdb = "tt0708766" }],
+    [4, "Redemption (1)", { imdb = "tt0708762" }],
+    [5, "Redemption (2)", { imdb = "tt0170501" }],
+    [5, "Ethics", { imdb = "tt0708709" }],
+    [6, "Birthright (1)", { imdb = "tt0708679" }],
+    [6, "Birthright (2)", { imdb = "tt0708680" }],
+    [6, "Rightful Heir", { imdb = "tt0708767" }],
+    [7, "Parallels", { imdb = "tt0708752" }],
+    [7, "Firstborn", { imdb = "tt0708716" }],
 ]
 
 [[playlists]]
@@ -170,12 +170,12 @@ name = "Holodeck"
 description = "When the holodeck goes wrong (or very right)"
 poster_from = "The Big Goodbye"
 episodes = [
-    [1, "The Big Goodbye"],
-    [2, "Elementary, Dear Data"],
-    [3, "Hollow Pursuits"],
-    [6, "A Fistful of Datas"],
-    [6, "Ship in a Bottle", "Moriarty returns"],
-    [7, "Emergence"],
+    [1, "The Big Goodbye", { imdb = "tt0708787" }],
+    [2, "Elementary, Dear Data", { imdb = "tt0708704" }],
+    [3, "Hollow Pursuits", { imdb = "tt0708729" }],
+    [6, "A Fistful of Datas", { imdb = "tt0708669" }],
+    [6, "Ship in a Bottle", "Moriarty returns", { imdb = "tt0708773" }],
+    [7, "Emergence", { imdb = "tt0708705" }],
 ]
 
 [[playlists]]
@@ -184,16 +184,16 @@ name = "Time Travel and Anomalies"
 description = "Loops, paradoxes and alternate timelines"
 poster_from = "Cause and Effect"
 episodes = [
-    [2, "Time Squared"],
-    [3, "Yesterday's Enterprise"],
-    [5, "A Matter of Time"],
-    [5, "Cause and Effect"],
-    [5, "Time's Arrow (1)"],
-    [6, "Time's Arrow (2)"],
-    [6, "Tapestry"],
-    [6, "Timescape"],
-    [7, "Parallels"],
-    [7, "All Good Things..."],
+    [2, "Time Squared", { imdb = "tt0708827" }],
+    [3, "Yesterday's Enterprise", { imdb = "tt0708845" }],
+    [5, "A Matter of Time", { imdb = "tt0708672" }],
+    [5, "Cause and Effect", { imdb = "tt0162905" }],
+    [5, "Time's Arrow (1)", { imdb = "tt0708828" }],
+    [6, "Time's Arrow (2)", { imdb = "tt0708829" }],
+    [6, "Tapestry", { imdb = "tt0708782" }],
+    [6, "Timescape", { imdb = "tt0708830" }],
+    [7, "Parallels", { imdb = "tt0708752" }],
+    [7, "All Good Things...", { imdb = "tt0111281" }],
 ]
 
 [[playlists]]
@@ -202,16 +202,16 @@ name = "Halloween"
 description = "The creepiest episodes"
 poster_from = "Frame of Mind"
 episodes = [
-    [1, "Conspiracy", "The one with the brain bugs"],
-    [2, "Where Silence Has Lease"],
-    [4, "Remember Me"],
-    [4, "Night Terrors"],
-    [4, "Identity Crisis"],
-    [6, "Realm of Fear"],
-    [6, "Schisms"],
-    [6, "Frame of Mind"],
-    [7, "Phantasms"],
-    [7, "Genesis"],
+    [1, "Conspiracy", "The one with the brain bugs", { imdb = "tt0708691" }],
+    [2, "Where Silence Has Lease", { imdb = "tt0708843" }],
+    [4, "Remember Me", { imdb = "tt0708765" }],
+    [4, "Night Terrors", { imdb = "tt0708751" }],
+    [4, "Identity Crisis", { imdb = "tt0708733" }],
+    [6, "Realm of Fear", { imdb = "tt0708761" }],
+    [6, "Schisms", { imdb = "tt0708770" }],
+    [6, "Frame of Mind", { imdb = "tt0708718" }],
+    [7, "Phantasms", { imdb = "tt0708755" }],
+    [7, "Genesis", { imdb = "tt0708723" }],
 ]
 
 [[playlists]]
@@ -220,18 +220,18 @@ name = "Famous Guest Stars"
 description = "Cameos and guest stars worth spotting"
 poster_from = "Relics"
 episodes = [
-    [2, "The Outrageous Okona", "Teri Hatcher"],
-    [3, "Sins of the Father", "Tony Todd"],
-    [4, "The Drumhead", "Jean Simmons"],
-    [5, "Darmok", "Paul Winfield, Ashley Judd"],
-    [5, "Unification (1)", "Leonard Nimoy as Spock"],
-    [5, "Unification (2)"],
-    [5, "Cause and Effect", "Kelsey Grammer"],
-    [5, "The Perfect Mate", "Famke Janssen"],
-    [6, "Relics", "James Doohan as Scotty"],
-    [6, "Second Chances", "Astronaut Mae Jemison"],
-    [6, "Descent (1)", "Stephen Hawking as himself"],
-    [7, "Dark Page", "Kirsten Dunst"],
+    [2, "The Outrageous Okona", "Teri Hatcher", { imdb = "tt0708816" }],
+    [3, "Sins of the Father", "Tony Todd", { imdb = "tt0708775" }],
+    [4, "The Drumhead", "Jean Simmons", { imdb = "tt0708793" }],
+    [5, "Darmok", "Paul Winfield, Ashley Judd", { imdb = "tt0708696" }],
+    [5, "Unification (1)", "Leonard Nimoy as Spock", { imdb = "tt0708835" }],
+    [5, "Unification (2)", { imdb = "tt0708836" }],
+    [5, "Cause and Effect", "Kelsey Grammer", { imdb = "tt0162905" }],
+    [5, "The Perfect Mate", "Famke Janssen", { imdb = "tt0708818" }],
+    [6, "Relics", "James Doohan as Scotty", { imdb = "tt0708764" }],
+    [6, "Second Chances", "Astronaut Mae Jemison", { imdb = "tt0708771" }],
+    [6, "Descent (1)", "Stephen Hawking as himself", { imdb = "tt0708700" }],
+    [7, "Dark Page", "Kirsten Dunst", { imdb = "tt0708695" }],
 ]
 
 [[playlists]]
@@ -240,7 +240,7 @@ name = "Finale and Films"
 description = "The series finale, then all four TNG movies"
 poster_from = "first_contact"
 episodes = [
-    [7, "All Good Things..."],
+    [7, "All Good Things...", { imdb = "tt0111281" }],
     { film = "generations" },
     { film = "first_contact" },
     { film = "insurrection" },

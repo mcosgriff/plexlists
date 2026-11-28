@@ -4,6 +4,8 @@ Build curated TV show playlists in Plex, matched by episode title.
 
 - **Title matching:** works whether your rips use DVD or aired order. Two-parters
   match as separate parts ("Descent (1)", "Part II") or one combined file.
+  Built-in episodes also carry their IMDb IDs, so when Plex knows an episode's ID
+  it matches even if Plex titles it differently.
 - **In-place updates:** rebuilding adds, removes and reorders items without
   recreating the playlist, so custom posters survive. Rename a playlist (or change
   the show's `prefix`) and the next build renames it in Plex instead of making a new one.
@@ -291,6 +293,9 @@ plexlists new tng --title x --copy tng                   # customize a built-in 
 This writes `<config dir>/shows/<name>.toml`. A file there with the same name as a
 built-in show replaces it. The format is documented at the top of
 `src/plexlists/models.py`, and `src/plexlists/shows/` has full examples.
+
+An episode can carry its IMDb ID after the title (and note), which settles the
+match whenever Plex knows the episode's ID: `[3, "Sarek", { imdb = "tt0708769" }]`.
 
 ## Environment variables
 
