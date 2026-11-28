@@ -1,5 +1,6 @@
 import json
 import random
+import re
 from pathlib import Path
 
 import pytest
@@ -12,11 +13,16 @@ from tests.fakeplex import FakePlaylist, FakeServer, buildable
 runner = CliRunner()
 
 
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
 def invoke(*args: str) -> str:
+    """Run the CLI and return its output as plain text. Rich colors it when it thinks the
+    terminal can show color (as on GitHub Actions), so escape codes are stripped."""
     result = runner.invoke(
         cli.make_app(), list(args), catch_exceptions=False, env={"COLUMNS": "300"}
     )
-    return result.output
+    return ANSI.sub("", result.output)
 
 
 def use(monkeypatch: pytest.MonkeyPatch, server: FakeServer) -> None:
