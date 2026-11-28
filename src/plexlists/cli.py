@@ -693,6 +693,70 @@ def confirm_delete(
     console.print(f"[green]Deleted {len(targets)} {kind}(s).[/green]")
 
 
+# --------------------------------------------------------------------- IMDb data
+
+
+def make_imdb_app() -> typer.Typer:
+    from plexlists import imdb
+
+    app = typer.Typer(
+        help="IMDb's public data, for playlists built by rules (top-rated episodes, film rules).",
+        rich_markup_mode="rich",
+        no_args_is_help=True,
+        context_settings=CONTEXT,
+    )
+
+    @app.command("update")
+    def update(
+        force: Annotated[
+            bool, typer.Option("--force", "-f", help="Rebuild even if the data is recent.")
+        ] = False,
+        max_age: Annotated[
+            float,
+            typer.Option(help="Only download if the local data is older than this many days."),
+        ] = imdb.MAX_AGE_DAYS,
+    ) -> None:
+        """
+        Download IMDb's datasets and build the local database.
+
+        Downloads about 300 MB from datasets.imdbws.com (IMDb's data for personal,
+        non-commercial use) and keeps the rated titles in
+        [bold]<config dir>/imdb.sqlite[/bold]. Skips the download if the data is
+        newer than --max-age days, so it's safe to run from cron before build-all.
+        """
+        from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn
+
+        with Progress(
+            TextColumn("{task.description}"), BarColumn(), DownloadColumn(), console=console
+        ) as bar:
+            task = bar.add_task("IMDb", total=None)
+
+            def progress(what: str, done: int, total: int) -> None:
+                bar.update(task, description=what, completed=done, total=total or None)
+
+            try:
+                rebuilt = imdb.update(force=force, max_age=max_age, progress=progress)
+            except (OSError, ValueError) as exc:
+                raise fail(f"Couldn't update IMDb data: {escape(str(exc))}") from None
+        if rebuilt:
+            console.print(f"[green]IMDb data updated:[/green] {escape(str(imdb.db_file()))}")
+        else:
+            age = imdb.age_days() or 0
+            console.print(f"IMDb data is {age:.1f} days old; not updating (--force to rebuild).")
+
+    @app.command("status")
+    def status() -> None:
+        """Show whether IMDb data is downloaded, and how old it is."""
+        age = imdb.age_days()
+        if age is None:
+            console.print("No IMDb data yet: run [cyan]plexlists imdb update[/cyan].")
+            return
+        size = imdb.db_file().stat().st_size / 1e6
+        console.print(f"{escape(str(imdb.db_file()))}: {age:.1f} days old, {size:.0f} MB")
+
+    return app
+
+
 # --------------------------------------------------------------------- root app
 
 APP_HELP = """
@@ -856,6 +920,8 @@ def make_app() -> typer.Typer:
                     print_result(show, result, out)
         if failed:
             raise fail(f"{failed} playlist(s) had errors.")
+
+    app.add_typer(make_imdb_app(), name="imdb", rich_help_panel="General")
 
     @app.command(rich_help_panel="General")
     def tui() -> None:

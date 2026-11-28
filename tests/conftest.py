@@ -90,3 +90,17 @@ def plex(monkeypatch: pytest.MonkeyPatch, make_server, shows) -> FakeServer:
     server: FakeServer = make_server(shows["tng"])
     monkeypatch.setattr(cli, "connect_plex", lambda url, token: server)
     return server
+
+
+@pytest.fixture
+def imdb_db(tmp_path: Path, config_dir: Path) -> Path:
+    """A local IMDb database built from tests/imdbdata.py, where plexlists looks for it."""
+    from plexlists import imdb
+    from tests.imdbdata import write_files
+
+    files = write_files(tmp_path / "imdb-files")
+    config_dir.mkdir(parents=True, exist_ok=True)
+    imdb.build(
+        files["title.ratings"], files["title.basics"], files["title.episode"], imdb.db_file()
+    )
+    return imdb.db_file()
