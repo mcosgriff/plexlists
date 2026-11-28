@@ -68,6 +68,13 @@ def test_fuzzy_substring_fallback() -> None:
     assert lib.match(Ep(7, "Amor Fati"))
 
 
+def test_fuzzy_fallback_matches_whole_words() -> None:
+    lib = Library([Item(1, "Patrol 1", 1, 1), Item(2, "Homecoming", 1, 2)])
+    assert lib.match(Ep(3, "Patrol 12")) == []
+    assert lib.match(Ep(1, "Coming")) == []
+    assert [e.ratingKey for e in lib.match(Ep(1, "Patrol 1: The Return"))] == [1]
+
+
 def test_suggestions_for_typos() -> None:
     lib = Library([Item(1, "Peak Performance", 2, 21)])
     assert lib.match(Ep(2, "Peek Performence")) == []

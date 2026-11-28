@@ -14,7 +14,7 @@ import difflib
 from typing import Any, Protocol
 
 from plexlists.models import Ep
-from plexlists.titles import norm, split_part
+from plexlists.titles import norm, split_part, words
 
 
 class EpisodeLike(Protocol):
@@ -34,10 +34,12 @@ class Library:
         self.films = films or {}
         self.titles: dict[str, str] = {}  # norm(full title) -> title, for suggestions
         self.index: dict[str, list[tuple[int | None, Any]]] = {}  # norm(base) -> [(part, ep)]
+        self.words: dict[str, str] = {}  # norm(base) -> words(base), for the fuzzy fallback
         self.by_imdb: dict[str, list[Any]] = {}  # IMDb ID -> episodes Plex gives that ID
         for e in episodes:
             base, part = split_part(e.title)
             self.index.setdefault(norm(base), []).append((part, e))
+            self.words[norm(base)] = words(base)
             self.titles[norm(e.title)] = e.title
             for g in getattr(e, "guids", None) or []:
                 if g.id.startswith("imdb://"):
@@ -63,9 +65,14 @@ class Library:
         q = norm(base)
         cands = self.index.get(q)
         if not cands:
-            # Fuzzy fallback: "Amor Fati" vs "The Sixth Extinction II: Amor Fati"
+            # Fuzzy fallback: "Amor Fati" vs "The Sixth Extinction II: Amor Fati". Whole
+            # words only, so "Patrol 1" isn't found in "Patrol 12".
+            qw = words(base)
             cands = [
-                c for k, cs in self.index.items() for c in cs if q in k or (len(k) >= 6 and k in q)
+                c
+                for k, cs in self.index.items()
+                for c in cs
+                if qw in self.words[k] or (len(k) >= 6 and self.words[k] in qw)
             ]
         if not cands:
             return []
