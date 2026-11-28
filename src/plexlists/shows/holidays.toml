@@ -1,0 +1,240 @@
+# Holiday movies, one collection per holiday, built from IMDb.
+# Each film carries its IMDb ID (checked against IMDb's title data, with IMDb's
+# year and runtime), so Plex matches it even when its title differs.
+# Every film is set on or around its holiday; a film can be in more than one.
+# Each note ends with the film's IMDb user rating (out of 10) as of 2026-11-27.
+#
+#   plexlists holidays build --all --collection --dry-run   # what you have
+#   plexlists holidays build christmas --collection         # one holiday
+#
+# Copy it to make it your own:  plexlists new holidays --title x --copy holidays
+
+[show]
+title = "Holiday Movies"
+label = "Holidays"
+prefix = ""
+movies = true
+colors = { top = "#7a1420", bottom = "#14070a", accent = "#e8c36a", text = "#fbf3e4" }
+
+
+[[playlists]]
+key = "christmas"
+name = "Christmas Movies"
+description = "Classics, comedies and a few that will start an argument"
+poster_from = "It's a Wonderful Life"
+films = [
+    { name = "The Shop Around the Corner", year = 1940, imdb = "tt0033045", minutes = 99, note = "IMDb 8.0" },
+    { name = "Holiday Inn", year = 1942, imdb = "tt0034862", minutes = 100, note = "IMDb 7.3" },
+    { name = "Christmas in Connecticut", year = 1945, imdb = "tt0037595", minutes = 101, note = "IMDb 7.4" },
+    { name = "It's a Wonderful Life", year = 1946, imdb = "tt0038650", minutes = 130, note = "IMDb 8.6" },
+    { name = "Miracle on 34th Street", year = 1947, imdb = "tt0039628", minutes = 96, note = "IMDb 7.9" },
+    { name = "The Bishop's Wife", year = 1947, imdb = "tt0039190", minutes = 109, note = "IMDb 7.6" },
+    { name = "Scrooge", year = 1951, imdb = "tt0044008", minutes = 86, search = "A Christmas Carol", note = "Alastair Sim · IMDb 8.1" },
+    { name = "White Christmas", year = 1954, imdb = "tt0047673", minutes = 120, note = "IMDb 7.6" },
+    { name = "Rudolph the Red-Nosed Reindeer", year = 1964, imdb = "tt0058536", minutes = 47, note = "IMDb 8.0" },
+    { name = "A Charlie Brown Christmas", year = 1965, imdb = "tt0059026", minutes = 25, note = "IMDb 8.3" },
+    { name = "How the Grinch Stole Christmas!", year = 1966, imdb = "tt0060345", minutes = 26, note = "IMDb 8.3" },
+    { name = "Frosty the Snowman", year = 1969, imdb = "tt0064349", minutes = 25, note = "IMDb 7.3" },
+    { name = "Santa Claus Is Comin' to Town", year = 1970, imdb = "tt0066327", minutes = 48, note = "IMDb 7.7" },
+    { name = "Black Christmas", year = 1974, imdb = "tt0071222", minutes = 98, note = "IMDb 7.1" },
+    { name = "The Snowman", year = 1982, imdb = "tt0084701", minutes = 26, note = "IMDb 8.2" },
+    { name = "A Christmas Story", year = 1983, imdb = "tt0085334", minutes = 93, note = "IMDb 7.9" },
+    { name = "Trading Places", year = 1983, imdb = "tt0086465", minutes = 116, note = "Christmas to New Year's · IMDb 7.5" },
+    { name = "Mickey's Christmas Carol", year = 1983, imdb = "tt0085936", minutes = 26, note = "IMDb 8.0" },
+    { name = "Gremlins", year = 1984, imdb = "tt0087363", minutes = 106, note = "IMDb 7.3" },
+    { name = "A Christmas Carol", year = 1984, imdb = "tt0087056", minutes = 100, note = "George C. Scott · IMDb 7.8" },
+    { name = "One Magic Christmas", year = 1985, imdb = "tt0089731", minutes = 89, note = "IMDb 6.4" },
+    { name = "Santa Claus: The Movie", year = 1985, imdb = "tt0089961", minutes = 107, search = "Santa Claus", note = "IMDb 6.3" },
+    { name = "Scrooged", year = 1988, imdb = "tt0096061", minutes = 101, note = "IMDb 6.9" },
+    { name = "Die Hard", year = 1988, imdb = "tt0095016", minutes = 132, note = "Yes, it's a Christmas movie · IMDb 8.2" },
+    { name = "National Lampoon's Christmas Vacation", year = 1989, imdb = "tt0097958", minutes = 97, note = "IMDb 7.5" },
+    { name = "Prancer", year = 1989, imdb = "tt0098115", minutes = 103, note = "IMDb 6.5" },
+    { name = "Home Alone", year = 1990, imdb = "tt0099785", minutes = 103, note = "IMDb 7.8" },
+    { name = "Edward Scissorhands", year = 1990, imdb = "tt0099487", minutes = 105, note = "Told on a snowy Christmas Eve · IMDb 7.8" },
+    { name = "Home Alone 2: Lost in New York", year = 1992, imdb = "tt0104431", minutes = 120, note = "IMDb 6.9" },
+    { name = "The Muppet Christmas Carol", year = 1992, imdb = "tt0104940", minutes = 85, note = "IMDb 7.8" },
+    { name = "Batman Returns", year = 1992, imdb = "tt0103776", minutes = 126, note = "Gotham at Christmas · IMDb 7.1" },
+    { name = "The Nightmare Before Christmas", year = 1993, imdb = "tt0107688", minutes = 76, note = "Halloween Town meets Christmas Town · IMDb 7.9" },
+    { name = "Miracle on 34th Street", year = 1994, imdb = "tt0110527", minutes = 114, note = "IMDb 6.7" },
+    { name = "The Santa Clause", year = 1994, imdb = "tt0111070", minutes = 97, note = "IMDb 6.6" },
+    { name = "Jingle All the Way", year = 1996, imdb = "tt0116705", minutes = 89, note = "IMDb 5.8" },
+    { name = "The Preacher's Wife", year = 1996, imdb = "tt0117372", minutes = 123, note = "IMDb 5.8" },
+    { name = "How the Grinch Stole Christmas", year = 2000, imdb = "tt0170016", minutes = 105, note = "IMDb 6.4" },
+    { name = "The Family Man", year = 2000, imdb = "tt0218967", minutes = 125, note = "IMDb 6.9" },
+    { name = "The Santa Clause 2", year = 2002, imdb = "tt0304669", minutes = 104, note = "IMDb 5.8" },
+    { name = "Bad Santa", year = 2003, imdb = "tt0307987", minutes = 92, note = "IMDb 7.0" },
+    { name = "Elf", year = 2003, imdb = "tt0319343", minutes = 97, note = "IMDb 7.1" },
+    { name = "Love Actually", year = 2003, imdb = "tt0314331", minutes = 135, note = "IMDb 7.5" },
+    { name = "Tokyo Godfathers", year = 2003, imdb = "tt0388473", minutes = 92, note = "IMDb 7.8" },
+    { name = "The Polar Express", year = 2004, imdb = "tt0338348", minutes = 100, note = "IMDb 6.6" },
+    { name = "Christmas with the Kranks", year = 2004, imdb = "tt0388419", minutes = 99, note = "IMDb 5.6" },
+    { name = "The Family Stone", year = 2005, imdb = "tt0356680", minutes = 103, note = "IMDb 6.3" },
+    { name = "The Holiday", year = 2006, imdb = "tt0457939", minutes = 136, note = "IMDb 7.0" },
+    { name = "The Nativity Story", year = 2006, imdb = "tt0762121", minutes = 101, note = "IMDb 6.8" },
+    { name = "Fred Claus", year = 2007, imdb = "tt0486583", minutes = 116, note = "IMDb 5.7" },
+    { name = "Four Christmases", year = 2008, imdb = "tt0369436", minutes = 88, note = "IMDb 5.8" },
+    { name = "A Christmas Carol", year = 2009, imdb = "tt1067106", minutes = 96, note = "Robert Zemeckis, Jim Carrey · IMDb 6.8" },
+    { name = "Rare Exports", year = 2010, imdb = "tt1401143", minutes = 84, note = "IMDb 6.6" },
+    { name = "Arthur Christmas", year = 2011, imdb = "tt1430607", minutes = 97, note = "IMDb 7.1" },
+    { name = "A Very Harold & Kumar 3D Christmas", year = 2011, imdb = "tt1268799", minutes = 90, search = "Harold", note = "IMDb 6.2" },
+    { name = "Krampus", year = 2015, imdb = "tt3850590", minutes = 98, note = "IMDb 6.2" },
+    { name = "The Night Before", year = 2015, imdb = "tt3530002", minutes = 101, note = "IMDb 6.4" },
+    { name = "Office Christmas Party", year = 2016, imdb = "tt1711525", minutes = 105, note = "IMDb 5.9" },
+    { name = "A Bad Moms Christmas", year = 2017, imdb = "tt6359956", minutes = 104, note = "IMDb 5.6" },
+    { name = "The Man Who Invented Christmas", year = 2017, imdb = "tt6225520", minutes = 104, note = "IMDb 7.1" },
+    { name = "Anna and the Apocalypse", year = 2017, imdb = "tt6433880", minutes = 93, note = "IMDb 6.1" },
+    { name = "The Christmas Chronicles", year = 2018, imdb = "tt2990140", minutes = 104, note = "IMDb 7.0" },
+    { name = "The Grinch", year = 2018, imdb = "tt2709692", minutes = 86, note = "IMDb 6.4" },
+    { name = "Klaus", year = 2019, imdb = "tt4729430", minutes = 96, note = "IMDb 8.2" },
+    { name = "Last Christmas", year = 2019, imdb = "tt8623904", minutes = 103, note = "IMDb 6.5" },
+    { name = "Noelle", year = 2019, imdb = "tt5097410", minutes = 100, note = "IMDb 6.3" },
+    { name = "Happiest Season", year = 2020, imdb = "tt8522006", minutes = 102, note = "IMDb 6.6" },
+    { name = "Jingle Jangle: A Christmas Journey", year = 2020, imdb = "tt7736496", minutes = 122, note = "IMDb 6.4" },
+    { name = "A Boy Called Christmas", year = 2021, imdb = "tt10187208", minutes = 106, note = "IMDb 6.7" },
+    { name = "Violent Night", year = 2022, imdb = "tt12003946", minutes = 112, note = "IMDb 6.7" },
+    { name = "Spirited", year = 2022, imdb = "tt10999120", minutes = 127, note = "IMDb 6.6" },
+    { name = "The Holdovers", year = 2023, imdb = "tt14849194", minutes = 133, note = "IMDb 7.9" },
+    { name = "Red One", year = 2024, imdb = "tt14948432", minutes = 123, note = "IMDb 6.2" },
+]
+
+[[playlists]]
+key = "thanksgiving"
+name = "Thanksgiving Movies"
+description = "Family, food, travel chaos and one slasher"
+poster_from = "Planes, Trains & Automobiles"
+films = [
+    { name = "Alice's Restaurant", year = 1969, imdb = "tt0064002", minutes = 111, note = "IMDb 6.3" },
+    { name = "A Charlie Brown Thanksgiving", year = 1973, imdb = "tt0068359", minutes = 25, note = "IMDb 7.7" },
+    { name = "Hannah and Her Sisters", year = 1986, imdb = "tt0091167", minutes = 107, note = "Three Thanksgivings, two years · IMDb 7.8" },
+    { name = "Planes, Trains & Automobiles", year = 1987, imdb = "tt0093748", minutes = 93, note = "IMDb 7.6" },
+    { name = "Dutch", year = 1991, imdb = "tt0101786", minutes = 107, note = "IMDb 6.5" },
+    { name = "Scent of a Woman", year = 1992, imdb = "tt0105323", minutes = 156, note = "Thanksgiving weekend in New York · IMDb 8.0" },
+    { name = "Addams Family Values", year = 1993, imdb = "tt0106220", minutes = 94, note = "The camp Thanksgiving pageant · IMDb 6.9" },
+    { name = "Son in Law", year = 1993, imdb = "tt0108186", minutes = 95, note = "IMDb 6.0" },
+    { name = "Home for the Holidays", year = 1995, imdb = "tt0113321", minutes = 103, note = "IMDb 6.6" },
+    { name = "The Daytrippers", year = 1996, imdb = "tt0116041", minutes = 87, note = "IMDb 7.1" },
+    { name = "The Ice Storm", year = 1997, imdb = "tt0119349", minutes = 112, note = "IMDb 7.3" },
+    { name = "The House of Yes", year = 1997, imdb = "tt0119324", minutes = 85, note = "IMDb 6.6" },
+    { name = "What's Cooking?", year = 2000, imdb = "tt0197096", minutes = 109, note = "IMDb 6.8" },
+    { name = "Pieces of April", year = 2003, imdb = "tt0311648", minutes = 80, note = "IMDb 7.0" },
+    { name = "Tower Heist", year = 2011, imdb = "tt0471042", minutes = 104, note = "A heist during the Macy's parade · IMDb 6.2" },
+    { name = "Free Birds", year = 2013, imdb = "tt1621039", minutes = 91, note = "IMDb 5.8" },
+    { name = "Krisha", year = 2015, imdb = "tt4266638", minutes = 83, note = "IMDb 7.1" },
+    { name = "The Oath", year = 2018, imdb = "tt7461200", minutes = 93, note = "IMDb 5.6" },
+    { name = "Friendsgiving", year = 2020, imdb = "tt8431078", minutes = 95, note = "IMDb 4.5" },
+    { name = "The Humans", year = 2021, imdb = "tt10023286", minutes = 108, note = "IMDb 6.1" },
+    { name = "Thanksgiving", year = 2023, imdb = "tt1448754", minutes = 106, note = "IMDb 6.2" },
+]
+
+[[playlists]]
+key = "halloween"
+name = "Halloween Movies"
+description = "Set on Halloween night: from the Great Pumpkin to Michael Myers"
+poster_from = "Hocus Pocus"
+films = [
+    { name = "It's the Great Pumpkin, Charlie Brown", year = 1966, imdb = "tt0060550", minutes = 25, note = "IMDb 8.1" },
+    { name = "Halloween", year = 1978, imdb = "tt0077651", minutes = 91, note = "IMDb 7.7" },
+    { name = "Halloween II", year = 1981, imdb = "tt0082495", minutes = 92, note = "IMDb 6.5" },
+    { name = "Halloween III: Season of the Witch", year = 1982, imdb = "tt0085636", minutes = 98, note = "IMDb 5.2" },
+    { name = "Garfield's Halloween Adventure", year = 1985, imdb = "tt0279830", minutes = 24, search = "Garfield", note = "IMDb 8.1" },
+    { name = "Night of the Demons", year = 1988, imdb = "tt0093624", minutes = 90, note = "IMDb 6.1" },
+    { name = "Lady in White", year = 1988, imdb = "tt0095484", minutes = 113, note = "IMDb 6.6" },
+    { name = "Ernest Scared Stupid", year = 1991, imdb = "tt0101821", minutes = 91, note = "IMDb 5.9" },
+    { name = "Hocus Pocus", year = 1993, imdb = "tt0107120", minutes = 96, note = "IMDb 6.9" },
+    { name = "The Halloween Tree", year = 1993, imdb = "tt0191173", minutes = 69, note = "IMDb 7.6" },
+    { name = "The Nightmare Before Christmas", year = 1993, imdb = "tt0107688", minutes = 76, note = "Halloween Town meets Christmas Town · IMDb 7.9" },
+    { name = "Halloweentown", year = 1998, imdb = "tt0173886", minutes = 84, note = "IMDb 6.5" },
+    { name = "Donnie Darko", year = 2001, imdb = "tt0246578", minutes = 113, note = "October 1988, ending on Halloween · IMDb 8.0" },
+    { name = "Monster House", year = 2006, imdb = "tt0385880", minutes = 91, note = "IMDb 6.7" },
+    { name = "Trick 'r Treat", year = 2007, imdb = "tt0862856", minutes = 82, note = "IMDb 6.7" },
+    { name = "Fun Size", year = 2012, imdb = "tt1663143", minutes = 86, note = "IMDb 5.4" },
+    { name = "Tales of Halloween", year = 2015, imdb = "tt4163020", minutes = 97, note = "IMDb 5.5" },
+    { name = "Terrifier", year = 2016, imdb = "tt4281724", minutes = 85, note = "IMDb 5.5" },
+    { name = "Halloween", year = 2018, imdb = "tt1502407", minutes = 106, note = "IMDb 6.5" },
+    { name = "Hell Fest", year = 2018, imdb = "tt1999890", minutes = 89, note = "IMDb 5.5" },
+    { name = "Hubie Halloween", year = 2020, imdb = "tt10682266", minutes = 103, note = "IMDb 5.3" },
+    { name = "Hocus Pocus 2", year = 2022, imdb = "tt11909878", minutes = 104, note = "IMDb 6.0" },
+]
+
+[[playlists]]
+key = "newyears"
+name = "New Year's Movies"
+description = "Countdowns, parties and midnight kisses"
+poster_from = "When Harry Met Sally..."
+films = [
+    { name = "Holiday", year = 1938, imdb = "tt0030241", minutes = 95, note = "IMDb 7.7" },
+    { name = "The Apartment", year = 1960, imdb = "tt0053604", minutes = 125, note = "IMDb 8.3" },
+    { name = "The Poseidon Adventure", year = 1972, imdb = "tt0069113", minutes = 117, note = "Capsized on New Year's Eve · IMDb 7.1" },
+    { name = "Terror Train", year = 1980, imdb = "tt0081617", minutes = 97, note = "IMDb 5.8" },
+    { name = "New Year's Evil", year = 1980, imdb = "tt0082806", minutes = 85, note = "IMDb 5.0" },
+    { name = "Trading Places", year = 1983, imdb = "tt0086465", minutes = 116, note = "Christmas to New Year's · IMDb 7.5" },
+    { name = "Ghostbusters II", year = 1989, imdb = "tt0097428", minutes = 108, note = "The New Year's Eve showdown · IMDb 6.6" },
+    { name = "When Harry Met Sally...", year = 1989, imdb = "tt0098635", minutes = 95, note = "IMDb 7.7" },
+    { name = "Peter's Friends", year = 1992, imdb = "tt0105130", minutes = 101, note = "IMDb 7.0" },
+    { name = "The Hudsucker Proxy", year = 1994, imdb = "tt0110074", minutes = 111, note = "Begins and ends on New Year's Eve 1958 · IMDb 7.2" },
+    { name = "Four Rooms", year = 1995, imdb = "tt0113101", minutes = 98, note = "IMDb 6.7" },
+    { name = "Strange Days", year = 1995, imdb = "tt0114558", minutes = 145, note = "The last two days of 1999 · IMDb 7.2" },
+    { name = "200 Cigarettes", year = 1999, imdb = "tt0137338", minutes = 101, note = "IMDb 6.0" },
+    { name = "End of Days", year = 1999, imdb = "tt0146675", minutes = 122, note = "Counting down to the millennium · IMDb 5.8" },
+    { name = "Bridget Jones's Diary", year = 2001, imdb = "tt0243155", minutes = 97, note = "IMDb 6.8" },
+    { name = "Assault on Precinct 13", year = 2005, imdb = "tt0398712", minutes = 109, note = "IMDb 6.3" },
+    { name = "New Year's Eve", year = 2011, imdb = "tt1598822", minutes = 118, note = "IMDb 5.6" },
+]
+
+[[playlists]]
+key = "valentines"
+name = "Valentine's Day Movies"
+description = "Romance, and some valentines you'd rather not get"
+poster_from = "Eternal Sunshine of the Spotless Mind"
+films = [
+    { name = "Some Like It Hot", year = 1959, imdb = "tt0053291", minutes = 121, note = "Opens with the St. Valentine's Day Massacre · IMDb 8.2" },
+    { name = "The St. Valentine's Day Massacre", year = 1967, imdb = "tt0062301", minutes = 100, note = "IMDb 6.6" },
+    { name = "Picnic at Hanging Rock", year = 1975, imdb = "tt0073540", minutes = 115, note = "Valentine's Day, 1900 · IMDb 7.3" },
+    { name = "My Bloody Valentine", year = 1981, imdb = "tt0082782", minutes = 90, note = "IMDb 6.3" },
+    { name = "Sleepless in Seattle", year = 1993, imdb = "tt0108160", minutes = 105, note = "Valentine's Day on the Empire State Building · IMDb 6.8" },
+    { name = "Valentine", year = 2001, imdb = "tt0242998", minutes = 96, note = "IMDb 5.0" },
+    { name = "Eternal Sunshine of the Spotless Mind", year = 2004, imdb = "tt0338013", minutes = 108, note = "Meeting on Valentine's Day · IMDb 8.3" },
+    { name = "My Bloody Valentine", year = 2009, imdb = "tt1179891", minutes = 101, note = "IMDb 5.5" },
+    { name = "Valentine's Day", year = 2010, imdb = "tt0817230", minutes = 125, note = "IMDb 5.8" },
+]
+
+[[playlists]]
+key = "easter"
+name = "Easter Movies"
+description = "Bible epics, Easter bunnies and a parade"
+poster_from = "Easter Parade"
+films = [
+    { name = "Easter Parade", year = 1948, imdb = "tt0040308", minutes = 103, note = "IMDb 7.3" },
+    { name = "The Robe", year = 1953, imdb = "tt0046247", minutes = 135, note = "IMDb 6.7" },
+    { name = "The Ten Commandments", year = 1956, imdb = "tt0049833", minutes = 220, note = "An Easter TV tradition · IMDb 7.9" },
+    { name = "Ben-Hur", year = 1959, imdb = "tt0052618", minutes = 212, note = "IMDb 8.1" },
+    { name = "King of Kings", year = 1961, imdb = "tt0055047", minutes = 168, note = "IMDb 7.0" },
+    { name = "The Greatest Story Ever Told", year = 1965, imdb = "tt0059245", minutes = 260, note = "IMDb 6.6" },
+    { name = "Here Comes Peter Cottontail", year = 1971, imdb = "tt0249577", minutes = 51, note = "IMDb 7.3" },
+    { name = "Jesus Christ Superstar", year = 1973, imdb = "tt0070239", minutes = 106, note = "IMDb 7.4" },
+    { name = "Godspell", year = 1973, imdb = "tt0070121", minutes = 103, note = "IMDb 6.6" },
+    { name = "It's the Easter Beagle, Charlie Brown", year = 1974, imdb = "tt0071679", minutes = 30, note = "IMDb 7.5" },
+    { name = "Monty Python's Life of Brian", year = 1979, imdb = "tt0079470", minutes = 94, search = "Life of Brian", note = "IMDb 8.0" },
+    { name = "The Last Temptation of Christ", year = 1988, imdb = "tt0095497", minutes = 164, note = "IMDb 7.5" },
+    { name = "The Prince of Egypt", year = 1998, imdb = "tt0120794", minutes = 99, note = "Passover · IMDb 7.3" },
+    { name = "The Passion of the Christ", year = 2004, imdb = "tt0335345", minutes = 127, note = "IMDb 7.3" },
+    { name = "Hop", year = 2011, imdb = "tt1411704", minutes = 95, note = "IMDb 5.4" },
+    { name = "Rise of the Guardians", year = 2012, imdb = "tt1446192", minutes = 97, note = "The Easter Bunny, in an Easter showdown · IMDb 7.2" },
+    { name = "Risen", year = 2016, imdb = "tt3231054", minutes = 107, note = "IMDb 6.4" },
+]
+
+[[playlists]]
+key = "july4"
+name = "Fourth of July Movies"
+description = "Fireworks, founders and one very big shark"
+poster_from = "Jaws"
+films = [
+    { name = "Yankee Doodle Dandy", year = 1942, imdb = "tt0035575", minutes = 126, note = "IMDb 7.6" },
+    { name = "1776", year = 1972, imdb = "tt0068156", minutes = 141, note = "IMDb 7.6" },
+    { name = "Jaws", year = 1975, imdb = "tt0073195", minutes = 124, note = "Fourth of July weekend on Amity Island · IMDb 8.1" },
+    { name = "Born on the Fourth of July", year = 1989, imdb = "tt0096969", minutes = 145, note = "IMDb 7.2" },
+    { name = "The Sandlot", year = 1993, imdb = "tt0108037", minutes = 101, note = "The Fourth of July night game · IMDb 7.8" },
+    { name = "Independence Day", year = 1996, imdb = "tt0116629", minutes = 145, note = "IMDb 7.0" },
+    { name = "The Patriot", year = 2000, imdb = "tt0187393", minutes = 165, note = "IMDb 7.2" },
+    { name = "Hamilton", year = 2020, imdb = "tt8503618", minutes = 160, note = "IMDb 8.3" },
+]

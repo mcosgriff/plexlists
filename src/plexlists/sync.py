@@ -26,14 +26,34 @@ def find_show(plex: Any, title: str) -> Any | None:
     return None
 
 
-def find_films(plex: Any, films: dict[str, Film]) -> dict[str, Any]:
-    """Locate films in any movie library, by search word + year."""
+def _imdb_ids(section: Any) -> dict[str, Any]:
+    """IMDb ID -> movie for everything in a movie library, in one request."""
     found: dict[str, Any] = {}
+    for m in section.all(includeGuids=True):
+        for g in getattr(m, "guids", None) or []:
+            if g.id.startswith("imdb://"):
+                found.setdefault(g.id.removeprefix("imdb://"), m)
+    return found
+
+
+def find_films(plex: Any, films: dict[str, Film]) -> dict[str, tuple[Any, Any]]:
+    """Locate films in any movie library: by IMDb ID if the film has one and Plex knows
+    it, otherwise by search word + year. Returns key -> (movie, its library section)."""
+    found: dict[str, tuple[Any, Any]] = {}
     for section in plex.library.sections():
         if section.type != "movie":
             continue
+        by_imdb: dict[str, Any] = {}
+        if any(f.imdb for f in films.values()):
+            try:
+                by_imdb = _imdb_ids(section)
+            except Exception:
+                by_imdb = {}
         for key, f in films.items():
             if key in found:
+                continue
+            if f.imdb and f.imdb in by_imdb:
+                found[key] = (by_imdb[f.imdb], section)
                 continue
             try:
                 hits = section.search(title=f.search)
@@ -43,7 +63,7 @@ def find_films(plex: Any, films: dict[str, Film]) -> dict[str, Any]:
                 (m for m in hits if m.year == f.year and norm(f.search) in norm(m.title)), None
             )
             if m is not None:
-                found[key] = m
+                found[key] = (m, section)
     return found
 
 

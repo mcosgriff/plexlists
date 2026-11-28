@@ -660,7 +660,12 @@ class PlexlistsApp(App[None]):
         )
         table = self.query_one("#table", DataTable)
         table.clear(columns=True)
-        table.add_columns("#", "S", "E", "Title", "Note", "In Plex", "Aired", "Length", "Watched")
+        table.add_columns(
+            "#",
+            "Year" if show.movies else "S",
+            "E",
+            *("Title", "Note", "In Plex", "Aired", "Length", "Watched"),
+        )
         blank = Text("—", style="dim")
         up_next = next_unwatched(result) if result else None
         for i, e in enumerate(p.episodes):
@@ -671,7 +676,9 @@ class PlexlistsApp(App[None]):
                 info[2] = Text("▶ next", style="bold")
             table.add_row(
                 str(i + 1),
-                "film" if e.film else str(e.season),
+                (str(show.films[e.film].year) if show.movies else "film")
+                if e.film
+                else str(e.season),
                 (d.number if d else "") or blank,
                 show.display(e),
                 Text(e.note, style="dim"),

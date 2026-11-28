@@ -12,6 +12,9 @@ Build curated TV show playlists in Plex, matched by episode title.
   original, *The Next Generation*, *Deep Space Nine*, *Voyager*, *Enterprise*),
   *Babylon 5*, *Defiance*, *Stargate SG-1* and *Stargate Atlantis*; add your
   own without writing Python.
+- **Holiday movies:** a built-in set of collections for Christmas, Thanksgiving,
+  Halloween, New Year's, Valentine's Day, Easter and the Fourth of July, with
+  every film matched by its IMDb ID.
 - **Interactive app:** run `plexlists` with no command for a Textual TUI to browse,
   check, build and manage posters. Every action is also a CLI command for scripting.
 - **Secure login:** Plex's JWT device flow, with the key in your OS keychain
@@ -102,6 +105,46 @@ you add seasons:
 
 It exits with status 1 if a playlist couldn't be built. The saved login renews
 its token when the command runs.
+
+## Holiday movies
+
+`holidays` is a movies file: no TV show, only films, one list per holiday.
+164 films in all, each set on or around its holiday, with its IMDb ID, year and
+runtime taken from IMDb's title data. Build them as collections in your movie
+library, so everyone on the server sees them:
+
+```sh
+plexlists holidays list                                  # the holidays
+plexlists holidays show christmas                        # the films, by year
+plexlists holidays build --all --collection --dry-run    # which ones you have
+plexlists holidays build --all --collection
+```
+
+Films are matched by IMDb ID, so a different title or year in Plex doesn't
+matter; a film without one in Plex is looked up by title and year. Films you
+don't have are skipped. A collection goes in the movie library that holds most
+of its films. Built as playlists (no `--collection`), they work like any other,
+and `build-all` builds them that way.
+
+To change the lists, `plexlists new holidays --title "Holiday Movies" --copy holidays`
+and edit the copy. A movies file sets `movies = true` and lists `films` instead of
+`episodes`:
+
+```toml
+[show]
+title = "Holiday Movies"
+movies = true
+prefix = ""
+
+[[playlists]]
+key = "christmas"
+name = "Christmas Movies"
+poster_from = "Elf"
+films = [
+    { name = "Elf", year = 2003, imdb = "tt0319343", minutes = 97 },
+    { name = "Die Hard", year = 1988, imdb = "tt0095016", note = "Yes, it's a Christmas movie" },
+]
+```
 
 ## Posters
 

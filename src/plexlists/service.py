@@ -137,7 +137,8 @@ class Session:
     def __init__(self, plex: Any) -> None:
         self.plex = plex
         self._libraries: dict[tuple[str, str], Library] = {}
-        self._show_objs: dict[tuple[str, str], Any] = {}
+        self._show_objs: dict[tuple[str, str], Any] = {}  # None for a movies file
+        self._film_sections: dict[tuple[str, str], dict[Any, Any]] = {}  # ratingKey -> section
 
     @property
     def server_name(self) -> str:
@@ -147,12 +148,17 @@ class Session:
         title = title or show.title
         cache_key = (show.slug, title)
         if cache_key not in self._libraries:
-            show_obj = find_show(self.plex, title)
-            if show_obj is None:
+            show_obj = None if show.movies else find_show(self.plex, title)
+            if show_obj is None and not show.movies:
                 raise ShowNotFoundError(f"Couldn't find '{title}' in any TV library.")
-            films = find_films(self.plex, show.films) if show.films else {}
-            self._libraries[cache_key] = Library(show_obj.episodes(), films)
+            found = find_films(self.plex, show.films) if show.films else {}
+            if show.movies and not found:
+                raise ShowNotFoundError(f"None of {show.title}'s films are in a movie library.")
+            films = {k: m for k, (m, _) in found.items()}
+            episodes = show_obj.episodes() if show_obj is not None else []
+            self._libraries[cache_key] = Library(episodes, films)
             self._show_objs[cache_key] = show_obj
+            self._film_sections[cache_key] = {m.ratingKey: sec for m, sec in found.values()}
         return self._libraries[cache_key]
 
     def forget(self, show: Show | None = None) -> None:
@@ -160,9 +166,13 @@ class Session:
         if show is None:
             self._libraries.clear()
             self._show_objs.clear()
+            self._film_sections.clear()
         else:
             self._libraries = {k: v for k, v in self._libraries.items() if k[0] != show.slug}
             self._show_objs = {k: v for k, v in self._show_objs.items() if k[0] != show.slug}
+            self._film_sections = {
+                k: v for k, v in self._film_sections.items() if k[0] != show.slug
+            }
 
     def match(self, show: Show, key: str, title: str | None = None) -> MatchResult:
         lib = self.library(show, title)
@@ -178,6 +188,7 @@ class Session:
 
         Uses the playlist's `poster_from` (an episode title, a film key or "show"),
         otherwise the still of the first episode Plex has, otherwise the show's art.
+        A movies file uses the first film Plex has.
         """
         lib = self.library(show, title)
         show_obj = self._show_objs[(show.slug, title or show.title)]
@@ -188,10 +199,12 @@ class Session:
         elif p.poster_from and p.poster_from != "show":
             source = lib.match(Ep(None, p.poster_from))
         elif not p.poster_from:
-            source = next((m for e in p.episodes if not e.film and (m := lib.match(e))), [])
-        film = p.poster_from in show.films
+            wanted = [e for e in p.episodes if bool(e.film) == show.movies]
+            source = next((m for e in wanted if (m := lib.match(e))), [])
+        film = p.poster_from in show.films or (show.movies and not p.poster_from)
         urls = [_image_url(i, "artUrl" if film else "thumbUrl") for i in source if i is not None]
-        urls += [_image_url(show_obj, "artUrl"), _image_url(show_obj, "thumbUrl")]
+        if show_obj is not None:
+            urls += [_image_url(show_obj, "artUrl"), _image_url(show_obj, "thumbUrl")]
         url = next((u for u in urls if u), None)
         if url is None:
             return None
@@ -276,10 +289,20 @@ class Session:
                 config.write_json(config.artwork_state_file(), state)
         return out
 
+    def collection_section(self, show: Show, title: str | None = None) -> Any:
+        """The library a show's collections live in: the show's own, or for a movies file
+        the movie library holding most of its films."""
+        self.library(show, title)
+        cache_key = (show.slug, title or show.title)
+        show_obj = self._show_objs[cache_key]
+        if show_obj is not None:
+            return show_obj.section()
+        sections = list(self._film_sections[cache_key].values())
+        return max(sections, key=lambda sec: sum(s is sec for s in sections))
+
     def collections(self, show: Show, title: str | None = None) -> dict[str, Any]:
         """Collections in the show's library, by name."""
-        self.library(show, title)
-        section = self._show_objs[(show.slug, title or show.title)].section()
+        section = self.collection_section(show, title)
         found: dict[str, Any] = {}
         for col in section.collections():
             found.setdefault(col.title, col)
@@ -297,7 +320,8 @@ class Session:
         posters_dir: Path | None = None,
     ) -> ApplyResult:
         """Like `apply`, but as a collection in the show's library, which every user of the
-        server sees. A collection lives in one library, so films are left out."""
+        server sees. A collection lives in one library, so films are left out, or for a
+        movies file, films in a different movie library from the rest."""
         key = result.key
         name, description = show.plex_name(key), show.playlists[key].description
         col = self.collections(show, title).get(name)
@@ -306,14 +330,18 @@ class Session:
                 "skipped",
                 skipped="a smart collection with this name exists. Rename or delete it in Plex.",
             )
-        items = result.episode_items
+        section = self.collection_section(show, title)
+        if show.movies:
+            where = self._film_sections[(show.slug, title or show.title)]
+            items = [i for i in result.items if where.get(i.ratingKey) is section]
+        else:
+            items = result.episode_items
         if not items:
             return ApplyResult("skipped", skipped="nothing matched")
 
         if col is None:
             action = "would create" if dry_run else "created"
             if not dry_run:
-                section = self._show_objs[(show.slug, title or show.title)].section()
                 col = section.createCollection(name, items=items)
                 order_collection(col, items)
         else:

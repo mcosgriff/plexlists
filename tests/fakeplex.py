@@ -9,6 +9,11 @@ from typing import Any
 from plexlists.titles import norm
 
 
+@dataclass(frozen=True)
+class Guid:
+    id: str  # "imdb://tt0319343"
+
+
 @dataclass
 class Item:
     ratingKey: int  # noqa: N815
@@ -23,6 +28,7 @@ class Item:
     duration: int | None = None  # milliseconds
     isPlayed: bool = False  # noqa: N815
     summary: str = ""
+    guids: list[Guid] = field(default_factory=list)
 
 
 class FakePlaylist:
@@ -125,6 +131,9 @@ class Section:
 
     def search(self, title: str) -> list[Any]:
         return [i for i in self.items if norm(title) in norm(i.title)]
+
+    def all(self, **_: Any) -> list[Any]:
+        return list(self.items)
 
     def collections(self) -> list[FakeCollection]:
         return list(self.colls)

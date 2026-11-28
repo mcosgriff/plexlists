@@ -109,7 +109,8 @@ CollectionOpt = Annotated[
         "--collection",
         "-c",
         help="Work with collections in the show's library instead of playlists. Every "
-        "user of the server sees a collection; films from a movie library are left out.",
+        "user of the server sees a collection; films from a movie library are left out "
+        "(for a movies file, the collection goes in the movie library that has its films).",
     ),
 ]
 PlexOpt = Annotated[
@@ -147,6 +148,15 @@ PostersOpt = Annotated[
 
 def title_env(show: Show) -> str:
     return f"PLEXLISTS_{show.slug.upper().replace('-', '_')}_TITLE"
+
+
+def not_found(show: Show, exc: ShowNotFoundError) -> typer.Exit:
+    hint = (
+        ""
+        if show.movies
+        else f" Pass --show-title or set {title_env(show)} to the title Plex shows."
+    )
+    return fail(escape(str(exc)) + hint)
 
 
 def make_show_app(show: Show) -> typer.Typer:
@@ -197,10 +207,7 @@ def make_show_app(show: Show) -> typer.Typer:
             try:
                 session.library(show, show_title)
             except ShowNotFoundError as exc:
-                raise fail(
-                    f"{escape(str(exc))} Pass --show-title or set {title_env(show)} "
-                    "to the title Plex shows."
-                ) from None
+                raise not_found(show, exc) from None
         return session
 
     @app.command("list")
@@ -281,7 +288,7 @@ def make_show_app(show: Show) -> typer.Typer:
             title=f"{escape(show.plex_name(k))} — {len(p.episodes)} items, {hours(show.runtime(k))}"
         )
         t.add_column("#", justify="right", style="dim")
-        t.add_column("S", justify="right")
+        t.add_column("Year" if show.movies else "S", justify="right")
         if result:
             t.add_column("E", justify="right")
         t.add_column("Title", style="bold")
@@ -293,7 +300,9 @@ def make_show_app(show: Show) -> typer.Typer:
         for i, e in enumerate(p.episodes, 1):
             row = [
                 str(i),
-                "film" if e.film else str(e.season),
+                (str(show.films[e.film].year) if show.movies else "film")
+                if e.film
+                else str(e.season),
                 escape(show.display(e)),
                 escape(e.note),
             ]
@@ -374,10 +383,7 @@ def make_show_app(show: Show) -> typer.Typer:
             try:
                 session.library(show, show_title)
             except ShowNotFoundError as exc:
-                raise fail(
-                    f"{escape(str(exc))} Pass --show-title or set {title_env(show)} "
-                    "to the title Plex shows."
-                ) from None
+                raise not_found(show, exc) from None
             existing = session.existing_playlists()
             for key in keys:
                 result = session.match(show, key, show_title)
