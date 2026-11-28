@@ -21,7 +21,9 @@ from textual import on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
+from textual.content import Content
 from textual.screen import ModalScreen
+from textual.style import Style
 from textual.widgets import (
     Button,
     DataTable,
@@ -163,9 +165,16 @@ class LoginScreen(ModalScreen[bool]):
             self.app.call_from_thread(self.choose_server)
 
     def show_url(self, url: str) -> None:
+        # The link is styled, not markup: Textual's markup can't parse a plex.tv URL.
         self.query_one("#login-msg", Static).update(
-            "Approve [bold]plexlists[/bold] in your browser. If it didn't open, use this link:\n\n"
-            f"[link={url}]{escape(url)}[/link]\n\nWaiting for approval…"
+            Content.assemble(
+                Content.from_markup(
+                    "Approve [bold]plexlists[/bold] in your browser. "
+                    "If it didn't open, use this link:\n\n"
+                ),
+                Content.styled(url, Style(link=url)),
+                "\n\nWaiting for approval…",
+            )
         )
         self.query_one("#open", Button).disabled = False
         typer.launch(url)

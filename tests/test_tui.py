@@ -338,3 +338,30 @@ async def test_collapse_and_expand_all() -> None:
         await pilot.press("z")
         await pilot.pause()
         assert all(node.is_expanded for node in tree.root.children)
+
+
+async def test_login_shows_a_plex_auth_url(monkeypatch) -> None:
+    # A real plex.tv URL: "#!?", %5B…%5D and "+" in it used to break Textual's markup.
+    url = (
+        "https://app.plex.tv/auth/#!?clientID=695b57b2&context%5Bdevice%5D%5Bproduct%5D="
+        "plexlists&context%5Bdevice%5D%5BdeviceName%5D=plexlists+%28Mini%29&code=fwha1y"
+    )
+    approved = tui.threading.Event()
+    monkeypatch.setattr(tui.config, "keyring_backend", lambda: ("keyring", ""))
+    monkeypatch.setattr(tui.auth, "begin_login", lambda: tui.auth.PendingLogin("c", {}, None, url))
+
+    def wait(_pending: object) -> None:
+        approved.wait(5)
+        raise tui.auth.AuthError("cancelled")
+
+    monkeypatch.setattr(tui.auth, "wait_for_approval", wait)
+    opened: list[str] = []
+    monkeypatch.setattr(tui.typer, "launch", opened.append)
+    app = PlexlistsApp()
+    async with app.run_test(size=(140, 40)) as pilot:
+        app.push_screen(tui.LoginScreen())
+        await settle(app, pilot)
+        msg = app.screen.query_one("#login-msg", Static)
+        assert url in str(msg.render())
+        assert opened == [url]
+        approved.set()
