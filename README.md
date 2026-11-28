@@ -23,9 +23,14 @@ Build curated TV show playlists in Plex, matched by episode title.
 ## Install
 
 ```sh
-uv tool install ~/Development/plexlists     # or: uv tool install git+https://…
+uv tool install --editable --force ~/Development/plexlists
 plexlists --help
 ```
+
+`--editable` runs the code in your project folder, so changes take effect the
+next time you run `plexlists`; reinstall only when dependencies change. `--force`
+replaces an earlier install. To install a fixed copy from GitHub instead:
+`uv tool install git+https://…`
 
 From the project folder without installing: `uv run plexlists …`
 
