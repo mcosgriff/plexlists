@@ -4,6 +4,7 @@
 
 [show]
 title = "Stargate Atlantis"
+imdb = "tt0374455"
 label = "Stargate Atlantis"
 prefix = "SGA: "
 episode_minutes = 44
@@ -207,3 +208,9 @@ episodes = [
     [4, "Travelers", "Jill Wagner"],
     [5, "Brain Storm", "Bill Nye, Neil deGrasse Tyson, Dave Foley"],
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "show"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings

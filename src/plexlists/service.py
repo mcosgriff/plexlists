@@ -323,7 +323,9 @@ class Session:
             )
         items = result.items
         if not items:
-            return ApplyResult("skipped", skipped="nothing matched")
+            return ApplyResult(
+                "skipped", skipped=show.playlists[key].unresolved or "nothing matched"
+            )
 
         if pl is None:
             action = "would create" if dry_run else "created"
@@ -402,7 +404,9 @@ class Session:
         else:
             items = result.episode_items
         if not items:
-            return ApplyResult("skipped", skipped="nothing matched")
+            return ApplyResult(
+                "skipped", skipped=show.playlists[key].unresolved or "nothing matched"
+            )
 
         if col is None:
             action = "would create" if dry_run else "created"

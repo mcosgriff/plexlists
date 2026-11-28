@@ -3,6 +3,7 @@
 
 [show]
 title = "Star Trek: Enterprise"
+imdb = "tt0244365"
 label = "Star Trek: ENT"
 prefix = "ENT: "
 episode_minutes = 43
@@ -207,3 +208,9 @@ episodes = [
     [4, "Demons", "Peter Weller"],
     [4, "These Are the Voyages...", "Jonathan Frakes and Marina Sirtis"],
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "show"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings

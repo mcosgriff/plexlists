@@ -12,8 +12,8 @@ MINIMAL = {
 
 def test_builtin_shows_load(shows) -> None:
     assert set(shows) >= {"tng", "xfiles"}
-    assert len(shows["tng"].playlists) == 11
-    assert len(shows["xfiles"].playlists) == 10
+    assert len(shows["tng"].playlists) == 12
+    assert len(shows["xfiles"].playlists) == 11
 
 
 def test_minimal_defaults() -> None:

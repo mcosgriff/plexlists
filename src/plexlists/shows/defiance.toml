@@ -2,6 +2,7 @@
 
 [show]
 title = "Defiance"
+imdb = "tt2189221"
 label = "Defiance"
 prefix = "Defiance: "
 episode_minutes = 43
@@ -107,3 +108,9 @@ episodes = [
     [2, "Put the Damage On"],
     [2, "Painted from Memory"],
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 10 on IMDb"
+poster_from = "show"
+rule = { top = 10 }  # needs `plexlists imdb update`; follows IMDb ratings

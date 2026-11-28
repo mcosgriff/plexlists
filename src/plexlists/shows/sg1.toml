@@ -4,6 +4,7 @@
 
 [show]
 title = "Stargate SG-1"
+imdb = "tt0118480"
 label = "Stargate SG-1"
 prefix = "SG-1: "
 episode_minutes = 44
@@ -248,3 +249,9 @@ episodes = [
     { film = "ark_of_truth" },
     { film = "continuum" },
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "show"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings

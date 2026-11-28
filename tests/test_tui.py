@@ -7,7 +7,7 @@ from textual.widgets import DataTable, Input, RichLog, Static, Tree
 
 from plexlists import config, tui
 from plexlists.tui import ConfirmScreen, Nav, PlexlistsApp
-from tests.fakeplex import FakeServer
+from tests.fakeplex import FakeServer, buildable
 
 
 @pytest.fixture
@@ -53,7 +53,7 @@ async def test_show_view_lists_playlists_and_enter_opens_one() -> None:
     async with app.run_test(size=(140, 40)) as pilot:
         await select(app, pilot, Nav("xfiles"))
         table = app.query_one("#table", DataTable)
-        assert table.row_count == 10
+        assert table.row_count == 11
         table.focus()
         await pilot.press("down", "enter")  # second row: monsters
         assert app.current == Nav("xfiles", "monsters")
@@ -80,11 +80,13 @@ async def test_build_whole_show_then_rebuild(server, shows) -> None:
         await select(app, pilot, Nav("tng"))
         await pilot.press("b")
         await settle(app, pilot)
-        assert len(server.pls) == len(shows["tng"].playlists)
-        assert all(a == "created" for a in app.actions.values())
+        keys = buildable(shows["tng"])
+        assert len(server.pls) == len(keys)
+        assert [app.actions[("tng", k)] for k in keys] == ["created"] * len(keys)
+        assert app.actions[("tng", "top")] == "skipped"  # no IMDb data in tests
         await pilot.press("b")
         await settle(app, pilot)
-        assert all(a == "unchanged" for a in app.actions.values())
+        assert [app.actions[("tng", k)] for k in keys] == ["unchanged"] * len(keys)
         assert "unchanged" in cell(app, 0, 5)
 
 

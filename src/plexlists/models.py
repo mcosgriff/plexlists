@@ -51,6 +51,28 @@ when Plex has no IMDb ID for the film, it's found by `search` and `year`.
 Build one as a collection (`build --collection`) and it goes in the movie
 library that holds its films; as a playlist it works like any other.
 
+A playlist can instead be built from IMDb's data, with a `rule` in place of the
+list (it needs `plexlists imdb update` first). For a TV show, it picks episodes
+by their IMDb rating; `imdb` in [show] says which series (without it, the one on
+IMDb with the show's exact title):
+
+    [show]
+    title = "Star Trek: The Next Generation"
+    imdb = "tt0092455"
+
+    [[playlists]]
+    key = "top"
+    name = "Top 25 on IMDb"
+    rule = { top = 25, min_votes = 1000, order = "aired" }
+    # top          how many (0 or left out: every episode that qualifies)
+    # min_rating   only episodes rated at least this, out of 10
+    # min_votes    only episodes with at least this many votes
+    # seasons      [first, last]: only these seasons
+    # order        "aired" (default) or "rating" (best first)
+
+The episodes are matched by title like any others, and the list follows IMDb's
+ratings each time the data is updated.
+
 `poster_from` picks the Plex artwork behind a generated poster: an episode title
 (its still), a key from [films] (the film's art), or "show" (the show's
 background). Without it, the playlist's first episode is used.
@@ -92,6 +114,34 @@ class Ep:
     film: str | None = None  # key into Show.films; title is unused for films
 
 
+RULE_ORDERS = ("aired", "rating")
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A playlist built from IMDb's ratings instead of a list. See imdb.apply_rules."""
+
+    top: int = 0  # 0 = every episode that qualifies
+    min_rating: float = 0.0
+    min_votes: int = 0
+    seasons: tuple[int, int] | None = None
+    order: str = "aired"
+
+    def describe(self) -> str:
+        """'The 25 highest-rated episodes on IMDb, in the order they aired'."""
+        text = (
+            f"The {self.top} highest-rated episodes on IMDb"
+            if self.top
+            else "Episodes chosen by their IMDb rating"
+        )
+        if self.min_rating:
+            text += f", rated {self.min_rating:g} or higher"
+        if self.seasons:
+            first, last = self.seasons
+            text += f", season {first}" if first == last else f", seasons {first}–{last}"
+        return text + (", in the order they aired" if self.order == "aired" else ", best first")
+
+
 @dataclass(frozen=True)
 class Playlist:
     key: str
@@ -99,6 +149,8 @@ class Playlist:
     description: str
     episodes: tuple[Ep, ...]
     poster_from: str = ""  # episode title, film key or "show"; "" = first episode
+    rule: Rule | None = None  # built from IMDb: `episodes` are filled in from its data
+    unresolved: str = ""  # why a rule playlist has no episodes, e.g. no IMDb data yet
 
 
 @dataclass(frozen=True)
@@ -114,6 +166,7 @@ class Show:
     colors: tuple[str, str, str, str] = DEFAULT_COLORS  # top, bottom, accent, text
     source: Path | None = None
     movies: bool = False  # only films, no TV show in Plex
+    imdb: str = ""  # the series' IMDb ID, for rule playlists
 
     def plex_name(self, key: str) -> str:
         return self.prefix + self.playlists[key].name
@@ -161,6 +214,54 @@ def _film(f: dict[str, Any], where: str) -> Film:
     )
 
 
+def _number(table: dict[str, Any], key: str, where: str) -> float:
+    val = table.get(key, 0)
+    if isinstance(val, bool) or not isinstance(val, int | float) or not 0 <= val <= 10:
+        raise ShowFileError(f"{where}: '{key}' must be a number from 0 to 10, got {val!r}")
+    return float(val)
+
+
+def _count(table: dict[str, Any], key: str, where: str) -> int:
+    val = _opt(table, key, int, 0, where)
+    if val < 0:
+        raise ShowFileError(f"{where}: '{key}' can't be negative, got {val}")
+    return val
+
+
+def _range(table: dict[str, Any], key: str, where: str) -> tuple[int, int] | None:
+    val = _opt(table, key, list, None, where)
+    if val is None:
+        return None
+    if (
+        len(val) != 2
+        or not all(isinstance(v, int) and not isinstance(v, bool) for v in val)
+        or val[0] > val[1]
+    ):
+        raise ShowFileError(f"{where}: '{key}' must be [first, last], got {val!r}")
+    return val[0], val[1]
+
+
+def _rule(raw: Any, where: str) -> Rule:
+    where = f"{where} rule"
+    if not isinstance(raw, dict):
+        raise ShowFileError(f"{where}: must be a table, like {{ top = 25 }}")
+    allowed = {"top", "min_rating", "min_votes", "seasons", "order"}
+    if unknown := sorted(set(raw) - allowed):
+        raise ShowFileError(
+            f"{where}: unknown {', '.join(unknown)} (can be {', '.join(sorted(allowed))})"
+        )
+    order = _opt(raw, "order", str, "aired", where)
+    if order not in RULE_ORDERS:
+        raise ShowFileError(f"{where}: 'order' must be one of {', '.join(RULE_ORDERS)}")
+    return Rule(
+        top=_count(raw, "top", where),
+        min_rating=_number(raw, "min_rating", where),
+        min_votes=_count(raw, "min_votes", where),
+        seasons=_range(raw, "seasons", where),
+        order=order,
+    )
+
+
 def _inline_key(film: Film) -> str:
     """Key for a film written straight into a playlist: its IMDb ID, or name and year."""
     if film.imdb:
@@ -204,6 +305,9 @@ def parse_show(data: dict[str, Any], slug: str, source: Path | None = None) -> S
     w = f"{name} [show]"
     title = _req(show, "title", str, w)
     movies = _opt(show, "movies", bool, False, w)
+    imdb = _opt(show, "imdb", str, "", w)
+    if imdb and not IMDB_RE.match(imdb):
+        raise ShowFileError(f"{w}: imdb must look like 'tt0092455', got {imdb!r}")
 
     colors_raw = _opt(show, "colors", dict, {}, w)
     defaults = dict(zip(("top", "bottom", "accent", "text"), DEFAULT_COLORS, strict=True))
@@ -231,12 +335,21 @@ def parse_show(data: dict[str, Any], slug: str, source: Path | None = None) -> S
         if key in playlists:
             raise ShowFileError(f"{pw}: duplicate key")
         field_name = "films" if movies else "episodes"
-        raw_eps = _req(p, field_name, list, pw)
-        if not raw_eps:
-            raise ShowFileError(f"{pw}: {field_name} is empty")
-        episodes = tuple(
-            _entry(e, f"{pw} entry {n}", films, movies) for n, e in enumerate(raw_eps, 1)
-        )
+        rule = None
+        if "rule" in p:
+            if field_name in p:
+                raise ShowFileError(f"{pw}: has both 'rule' and '{field_name}': pick one")
+            if movies:
+                raise ShowFileError(f"{pw}: a movies file can't have a rule playlist yet")
+            rule = _rule(p["rule"], pw)
+            episodes: tuple[Ep, ...] = ()
+        else:
+            raw_eps = _req(p, field_name, list, pw)
+            if not raw_eps:
+                raise ShowFileError(f"{pw}: {field_name} is empty")
+            episodes = tuple(
+                _entry(e, f"{pw} entry {n}", films, movies) for n, e in enumerate(raw_eps, 1)
+            )
         poster_from = _opt(p, "poster_from", str, "", pw)
         by_name = {norm(films[e.film].name): e.film for e in episodes if e.film}
         if poster_from not in films and norm(poster_from) in by_name:
@@ -244,9 +357,10 @@ def parse_show(data: dict[str, Any], slug: str, source: Path | None = None) -> S
         playlists[key] = Playlist(
             key=key,
             name=_req(p, "name", str, pw),
-            description=_opt(p, "description", str, "", pw),
+            description=_opt(p, "description", str, "", pw) or (rule.describe() if rule else ""),
             episodes=episodes,
             poster_from=poster_from,
+            rule=rule,
         )
     if not playlists:
         raise ShowFileError(f"{name}: no [[playlists]] defined")
@@ -263,6 +377,7 @@ def parse_show(data: dict[str, Any], slug: str, source: Path | None = None) -> S
         colors=(colors[0], colors[1], colors[2], colors[3]),
         source=source,
         movies=movies,
+        imdb=imdb,
     )
 
 
@@ -292,4 +407,8 @@ def discover(user_dir: Path | None) -> tuple[dict[str, Show], list[str]]:
                 shows[path.stem] = load_show(path)
             except ShowFileError as exc:
                 errors.append(str(exc))
+    if any(p.rule for s in shows.values() for p in s.playlists.values()):
+        from plexlists import imdb
+
+        shows = imdb.resolve_all(shows)
     return shows, errors

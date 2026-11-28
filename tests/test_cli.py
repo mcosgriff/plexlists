@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from plexlists import cli, config
 from plexlists.matching import Library
-from tests.fakeplex import FakePlaylist, FakeServer
+from tests.fakeplex import FakePlaylist, FakeServer, buildable
 
 runner = CliRunner()
 
@@ -40,10 +40,10 @@ def test_build_all_then_rebuild_is_noop(monkeypatch, make_server, shows, slug, s
     use(monkeypatch, server)
     out = invoke(slug, "build", "--all", "--no-artwork")
     assert "MISS" not in out
-    assert len(server.pls) == len(show.playlists)
+    assert len(server.pls) == len(buildable(show))
     assert all(p.summary for p in server.pls)
     out = invoke(slug, "build", "--all", "--no-artwork")
-    assert out.count("unchanged") == len(show.playlists)
+    assert out.count("unchanged") == len(buildable(show))
 
 
 def test_dry_run_changes_nothing(plex) -> None:
@@ -92,7 +92,7 @@ def test_artwork_uploads_only_when_changed(plex, tmp_path: Path) -> None:
 def test_posters_default_folder_and_no_overwrite(config_dir: Path) -> None:
     invoke("xfiles", "posters", "--all")
     folder = config_dir / "posters" / "xfiles"
-    assert len(list(folder.glob("*.jpg"))) == 10
+    assert len(list(folder.glob("*.jpg"))) == 11
     assert "exists" in invoke("xfiles", "posters", "funny")
     assert "✓" in invoke("xfiles", "list")
 
@@ -223,7 +223,7 @@ def test_build_and_remove_as_collection(plex, shows) -> None:
 
 def test_build_all_builds_what_the_server_has(plex, shows) -> None:
     out = invoke("build-all", "--no-artwork")
-    assert len(plex.pls) == len(shows["tng"].playlists)
+    assert len(plex.pls) == len(buildable(shows["tng"]))
     assert "The X-Files: not in your Plex library" in out
     assert invoke("build-all", "--no-artwork", "--quiet").strip() == ""  # nothing changed
 

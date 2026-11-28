@@ -20,11 +20,12 @@ import sqlite3
 import time
 import urllib.request
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from plexlists import config
+from plexlists.models import Ep, Rule, Show
 
 BASE_URL = "https://datasets.imdbws.com/"
 FILES = ("title.ratings", "title.basics", "title.episode")
@@ -251,3 +252,67 @@ def open_db() -> Database | None:
         return Database()
     except ImdbError:
         return None
+
+
+# ------------------------------------------------------------------------ rules
+
+
+def pick_episodes(episodes: list[Title], rule: Rule) -> list[Title]:
+    """The episodes a rule chooses, in the rule's order. Specials (season 0) never count."""
+    first, last = rule.seasons or (1, 10**6)
+    qualify = [
+        e
+        for e in episodes
+        if e.season
+        and first <= e.season <= last
+        and e.rating >= rule.min_rating
+        and e.votes >= rule.min_votes
+    ]
+    best = sorted(qualify, key=lambda e: (-e.rating, -e.votes))
+    if rule.top:
+        best = best[: rule.top]
+    if rule.order == "aired":
+        best.sort(key=lambda e: (e.season or 0, e.episode or 0))
+    return best
+
+
+def apply_rules(show: Show, db: Database | None) -> Show:
+    """The show with each rule playlist's episodes filled in from IMDb's data. Without
+    data, they stay empty and say why in `unresolved`."""
+    rules = {k: p for k, p in show.playlists.items() if p.rule}
+    if not rules:
+        return show
+    if db is None:
+        return _unresolved(show, "no IMDb data yet: run `plexlists imdb update`")
+    series = show.imdb or (s.id if (s := db.find_series(show.title)) else "")
+    if not series:
+        return _unresolved(show, f"'{show.title}' isn't a series on IMDb: set imdb in [show]")
+    playlists = dict(show.playlists)
+    episodes = db.episodes(series)
+    for k, p in rules.items():
+        assert p.rule is not None
+        chosen = pick_episodes(episodes, p.rule)
+        playlists[k] = replace(
+            p,
+            episodes=tuple(Ep(e.season, e.title, f"IMDb {e.rating:.1f}") for e in chosen),
+            unresolved="" if chosen else "no episodes on IMDb match the rule",
+        )
+    return replace(show, playlists=playlists)
+
+
+def _unresolved(show: Show, why: str) -> Show:
+    playlists = {k: replace(p, unresolved=why) if p.rule else p for k, p in show.playlists.items()}
+    return replace(show, playlists=playlists)
+
+
+def resolve_all(shows: dict[str, Show]) -> dict[str, Show]:
+    """Fill in every rule playlist, opening the database once."""
+    db = open_db()
+    try:
+        return {slug: apply_rules(s, db) for slug, s in shows.items()}
+    except sqlite3.Error as exc:
+        why = f"couldn't read IMDb data ({exc}): run `plexlists imdb update --force`"
+        return {slug: _unresolved(s, why) for slug, s in shows.items()}
+    finally:
+        if db is not None:
+            db.close()

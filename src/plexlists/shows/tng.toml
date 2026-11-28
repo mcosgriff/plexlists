@@ -5,6 +5,7 @@
 
 [show]
 title = "Star Trek: The Next Generation"
+imdb = "tt0092455"
 label = "Star Trek: TNG"
 prefix = "TNG: "
 episode_minutes = 45
@@ -245,3 +246,9 @@ episodes = [
     { film = "insurrection" },
     { film = "nemesis" },
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "show"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings

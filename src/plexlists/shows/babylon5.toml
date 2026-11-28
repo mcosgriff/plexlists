@@ -2,6 +2,7 @@
 
 [show]
 title = "Babylon 5"
+imdb = "tt0105946"
 label = "Babylon 5"
 prefix = "B5: "
 episode_minutes = 44
@@ -238,3 +239,9 @@ episodes = [
     { film = "river_of_souls", note = "Set after season five" },
     { film = "call_to_arms", note = "Leads into Crusade" },
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "Sleeping in Light"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings

@@ -16,6 +16,8 @@ Build curated TV show playlists in Plex, matched by episode title.
 - **Holiday movies:** a built-in set of collections for Christmas, Thanksgiving,
   Halloween, New Year's, Valentine's Day, Easter and the Fourth of July, with
   every film matched by its IMDb ID.
+- **Top-rated on IMDb:** every built-in show has a "Top 20 on IMDb" playlist,
+  chosen from IMDb's episode ratings and kept up to date as they change.
 - **Interactive app:** run `plexlists` with no command for a Textual TUI to browse,
   check, build and manage posters. Every action is also a CLI command for scripting.
 - **Secure login:** Plex's JWT device flow, with the key in your OS keychain
@@ -108,6 +110,8 @@ you add seasons:
 ```cron
 # every night at 03:30; --quiet prints only what changed or went wrong
 30 3 * * * /Users/you/.local/bin/plexlists build-all --quiet
+# weekly IMDb ratings for the "Top on IMDb" playlists (skips if under 7 days old)
+15 3 * * * /Users/you/.local/bin/plexlists imdb update --max-age 7 > /dev/null
 ```
 
 It exits with status 1 if a playlist couldn't be built. The saved login renews
@@ -116,6 +120,47 @@ taken out of a show file.
 
 plexlists remembers the Plex ID of every playlist and collection it builds, so
 `prune` only ever deletes those: playlists you made yourself are never touched.
+
+## Top-rated episodes from IMDb
+
+A playlist can be built from IMDb's ratings instead of a list. Each built-in show
+has one, `top`: its 20 highest-rated episodes, in the order they aired. It needs
+IMDb's data on your computer first:
+
+```sh
+plexlists imdb update          # ~300 MB download, under a minute to build
+plexlists tng show top         # the episodes, with their IMDb ratings
+plexlists tng build top
+```
+
+`imdb update` downloads IMDb's public datasets (from datasets.imdbws.com, for
+personal, non-commercial use) and keeps the rated titles in
+`<config dir>/imdb.sqlite`. Run it again now and then (it skips the download
+while the data is under a week old) and the playlists follow the new ratings on
+the next build. Until then they're skipped, and `build-all` says so once.
+
+Write your own with a `rule` in place of `episodes`:
+
+```toml
+[show]
+title = "Star Trek: The Next Generation"
+imdb = "tt0092455"             # which series on IMDb; without it, matched by title
+
+[[playlists]]
+key = "best-early"
+name = "The Best of Seasons 1–3"
+rule = { top = 10, seasons = [1, 3], min_votes = 1000, order = "rating" }
+```
+
+| Key | Meaning |
+|---|---|
+| `top` | How many episodes. Left out: every one that qualifies. |
+| `min_rating` | Only episodes rated at least this, out of 10. |
+| `min_votes` | Only episodes with at least this many votes. |
+| `seasons` | `[first, last]`: only these seasons. |
+| `order` | `"aired"` (default) or `"rating"`, best first. |
+
+The episodes are matched to your library by title, like any others.
 
 ## Holiday movies
 
@@ -235,6 +280,7 @@ uv run ty check         # type check
 | `models.py` | Show file format and loader |
 | `titles.py`, `matching.py` | Title normalization and episode matching |
 | `sync.py` | Finding shows and films in Plex, in-place playlist sync, artwork upload |
+| `imdb.py` | IMDb dataset download, local database, rule playlists |
 | `posters.py` | Generated posters |
 | `auth.py`, `config.py` | Plex login, keychain storage, config paths |
 | `service.py` | Plex operations shared by the CLI and TUI |

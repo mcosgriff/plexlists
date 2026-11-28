@@ -4,6 +4,7 @@
 
 [show]
 title = "Star Trek"
+imdb = "tt0060028"
 label = "Star Trek: TOS"
 prefix = "TOS: "
 episode_minutes = 50
@@ -203,3 +204,9 @@ episodes = [
     { film = "final_frontier" },
     { film = "undiscovered_country" },
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "The Doomsday Machine"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings

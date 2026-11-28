@@ -876,9 +876,12 @@ def make_app() -> typer.Typer:
         With --prune, playlists you've taken out of a show file are deleted without
         asking (only ones plexlists built; see [cyan]plexlists <show> prune[/cyan]).
         """
+        from plexlists import imdb
+
         session = Session(connect_plex(url, token))
         existing = session.existing_playlists()
-        failed = 0
+        failed = no_imdb = 0
+        have_imdb = imdb.age_days() is not None
         for show in shows.values():
             title = os.environ.get(title_env(show), show.title)
             for key, pl in session.orphans(show) if prune else []:
@@ -901,7 +904,10 @@ def make_app() -> typer.Typer:
                 if not quiet:
                     console.print(f"[dim]{escape(show.title)}: not in your Plex library[/dim]")
                 continue
-            for key in show.playlists:
+            for key, p in show.playlists.items():
+                if p.rule and not have_imdb:
+                    no_imdb += 1  # no IMDb data, so nothing to build: hinted at below
+                    continue
                 try:
                     result = session.match(show, key, title)
                     out = session.apply(
@@ -918,6 +924,11 @@ def make_app() -> typer.Typer:
                 changed = out.action != "unchanged" or out.artwork or out.artwork_error
                 if not quiet or changed or result.missing:
                     print_result(show, result, out)
+        if no_imdb and not quiet:
+            console.print(
+                f"[dim]{no_imdb} playlist(s) are built from IMDb ratings: run "
+                "[cyan]plexlists imdb update[/cyan] to build them too.[/dim]"
+            )
         if failed:
             raise fail(f"{failed} playlist(s) had errors.")
 

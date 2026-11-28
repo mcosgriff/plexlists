@@ -4,6 +4,7 @@
     <config dir>/artwork.json    hashes of uploaded posters (not secret)
     <config dir>/playlists.json  when each playlist was created in Plex, per server (a cache)
     <config dir>/ids.json        Plex IDs of the playlists and collections plexlists made
+    <config dir>/imdb.sqlite     IMDb's ratings, from `plexlists imdb update`
     <config dir>/secrets.json    device key + token, ONLY with `login --store file`
     <config dir>/shows/*.toml    your own show definitions
     <config dir>/posters/<show>/ poster and background images

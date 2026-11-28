@@ -247,3 +247,8 @@ class FakeServer:
                 else next(n for n, e in enumerate(pl.entries) if e[0] == after) + 1
             )
             pl.entries.insert(idx, entry)
+
+
+def buildable(show: Any) -> list[str]:
+    """Keys of the playlists that have entries. Rule playlists have none without IMDb data."""
+    return [k for k, p in show.playlists.items() if p.episodes]

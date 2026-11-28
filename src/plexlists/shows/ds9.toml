@@ -4,6 +4,7 @@
 
 [show]
 title = "Star Trek: Deep Space Nine"
+imdb = "tt0106145"
 label = "Star Trek: DS9"
 prefix = "DS9: "
 episode_minutes = 45
@@ -234,3 +235,9 @@ episodes = [
     [6, "The Magnificent Ferengi", "Iggy Pop"],
     [6, "His Way", "James Darren"],
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "show"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings

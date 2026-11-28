@@ -6,7 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from plexlists import cli
-from tests.fakeplex import FakePlaylist
+from tests.fakeplex import FakePlaylist, buildable
 from tests.test_cli import invoke
 
 BUILTIN = Path(cli.__file__).parent / "shows" / "tng.toml"
@@ -43,7 +43,7 @@ def test_prefix_change_renames_every_playlist(plex, config_dir, shows) -> None:
     before = {p.ratingKey for p in plex.pls}
     edit_tng(config_dir, 'prefix = "TNG: "', 'prefix = "Star Trek TNG - "')
     out = invoke("tng", "build", "--all", "--no-artwork")
-    assert out.count("renamed from") == len(shows["tng"].playlists)
+    assert out.count("renamed from") == len(buildable(shows["tng"]))
     assert {p.ratingKey for p in plex.pls} == before
     assert all(p.title.startswith("Star Trek TNG - ") for p in plex.pls)
 
@@ -113,7 +113,7 @@ def test_prune_deletes_only_what_left_the_show_file(plex, config_dir, shows) -> 
     titles = {p.title for p in plex.pls}
     assert "TNG: The Borg" not in titles
     assert "TNG: My Own List" in titles  # never built by plexlists: left alone
-    assert len(plex.pls) == len(shows["tng"].playlists)  # the rest, plus mine
+    assert len(plex.pls) == len(buildable(shows["tng"]))  # the rest, plus mine
     assert "No playlists to prune" in invoke("tng", "prune", "--yes")
 
 
@@ -152,4 +152,4 @@ def test_build_all_prune(plex, config_dir, shows) -> None:
     assert "delete" not in out  # only with --prune
     out = invoke("build-all", "--no-artwork", "--prune")
     assert "TNG: The Borg: deleted" in out
-    assert len(plex.pls) == len(shows["tng"].playlists) - 1
+    assert len(plex.pls) == len(buildable(shows["tng"])) - 1

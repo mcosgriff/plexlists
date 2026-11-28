@@ -4,6 +4,7 @@
 
 [show]
 title = "Star Trek: Voyager"
+imdb = "tt0112178"
 label = "Star Trek: VOY"
 prefix = "VOY: "
 episode_minutes = 45
@@ -207,3 +208,9 @@ episodes = [
     [6, "Tsunkatse", "Dwayne Johnson"],
     [6, "Good Shepherd", "A cameo by Tom Morello"],
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "show"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings

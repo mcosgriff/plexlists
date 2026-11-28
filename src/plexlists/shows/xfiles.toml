@@ -2,6 +2,7 @@
 
 [show]
 title = "The X-Files"
+imdb = "tt0106179"
 label = "The X-Files"
 prefix = "X-Files: "
 episode_minutes = 44
@@ -251,3 +252,9 @@ episodes = [
     [7, "En Ami"],
     [7, "Requiem"],
 ]
+
+[[playlists]]
+key = "top"
+name = "Top 20 on IMDb"
+poster_from = "show"
+rule = { top = 20 }  # needs `plexlists imdb update`; follows IMDb ratings
