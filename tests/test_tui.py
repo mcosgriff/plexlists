@@ -1,3 +1,4 @@
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -6,7 +7,7 @@ from textual.coordinate import Coordinate
 from textual.widgets import DataTable, Input, RichLog, Static, Tree
 
 from plexlists import config, tui
-from plexlists.tui import ConfirmScreen, Nav, PlexlistsApp
+from plexlists.tui import ConfirmScreen, Nav, PlexlistsApp, ProgressScreen
 from tests.fakeplex import FakeServer, buildable
 
 
@@ -469,3 +470,60 @@ async def test_custom_rule_is_described(imdb_db: Path, config_dir: Path) -> None
         text = summary(app)
         assert "My picks" in text
         assert "Built from IMDb ratings: The 3 highest-rated episodes on IMDb, seasons 1–3" in text
+
+
+def slow_download(gate: threading.Event):
+    """A stand-in for imdb.download that reports progress until `gate` opens."""
+
+    def download(name: str, folder: Path, progress=None) -> Path:
+        for done in range(1, 10_000):
+            if progress:
+                progress(f"Downloading {name}.tsv.gz", done * 1_000_000, 300_000_000)
+            if gate.wait(0.05):
+                break
+        raise OSError("stopped")  # never reached when Cancel works
+
+    return download
+
+
+async def test_imdb_update_shows_progress_and_can_be_cancelled(
+    monkeypatch, config_dir: Path
+) -> None:
+    gate = threading.Event()
+    monkeypatch.setattr(tui.imdb, "download", slow_download(gate))
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        await pilot.press("i")
+        await pilot.pause()
+        await pilot.click("#yes")
+        for _ in range(50):  # until the first progress report arrives
+            await pilot.pause(0.02)
+            if isinstance(app.screen, ProgressScreen) and "MB" in str(
+                app.screen.query_one("#progress-what", Static).render()
+            ):
+                break
+        screen = app.screen
+        assert isinstance(screen, ProgressScreen)
+        text = str(screen.query_one("#progress-what", Static).render())
+        assert "Downloading title.ratings.tsv.gz" in text and "of 300 MB" in text
+        assert screen.query_one("#progress-bar", tui.ProgressBar).total == 300_000_000
+
+        await pilot.click("#cancel")
+        await settle(app, pilot)
+        gate.set()
+        assert not isinstance(app.screen, ProgressScreen)
+        log = "\n".join(line.text for line in app.query_one("#log", RichLog).lines)
+        assert "IMDb update cancelled" in log
+        assert tui.imdb.age_days() is None
+        assert not (config_dir / "imdb-download").exists()  # partial download removed
+
+
+async def test_progress_dialog_closes_when_done(mirror: Path, config_dir: Path) -> None:
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        await pilot.press("i")
+        await pilot.pause()
+        await pilot.click("#yes")
+        await settle(app, pilot)
+        assert not isinstance(app.screen, ProgressScreen)
+        assert tui.imdb.age_days() is not None

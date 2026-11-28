@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -34,6 +35,7 @@ from textual.widgets import (
     Label,
     LoadingIndicator,
     OptionList,
+    ProgressBar,
     RichLog,
     Static,
     Tree,
@@ -114,6 +116,59 @@ class ConfirmScreen(ModalScreen[bool]):
     @on(Button.Pressed)
     def answer(self, event: Button.Pressed) -> None:
         self.dismiss(event.button.id == "yes")
+
+
+class JobCancelledError(Exception):
+    """The person pressed Cancel on a ProgressScreen."""
+
+
+class ProgressScreen(ModalScreen[None]):
+    """A long job's progress: what it's doing, a bar, and Cancel.
+
+    The job runs in a worker thread and calls `report` (through call_from_thread),
+    and `check` between steps, which raises JobCancelledError once Cancel was pressed.
+    """
+
+    BINDINGS: ClassVar[list[BindingType]] = [("escape", "cancel", "Cancel")]
+
+    def __init__(self, title: str) -> None:
+        super().__init__()
+        self.title_text = title
+        self.cancelled = threading.Event()
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog wide"):
+            yield Label(self.title_text, classes="title")
+            yield Static("Starting…", id="progress-what", classes="detail")
+            yield ProgressBar(id="progress-bar", total=None, show_eta=False)
+            with Horizontal(classes="buttons"):
+                yield Button("Cancel", id="cancel")
+
+    def report(self, what: str, done: int, total: int) -> None:
+        """Called on the UI thread. total 0 = no idea how much is left."""
+        if self.cancelled.is_set():
+            return
+        amount = f"  {done / 1e6:.0f} of {total / 1e6:.0f} MB" if total else ""
+        self.query_one("#progress-what", Static).update(f"{escape(what)}{amount}")
+        self.query_one("#progress-bar", ProgressBar).update(
+            total=total or None, progress=done if total else 0
+        )
+
+    def check(self) -> None:
+        """Called from the worker thread between steps."""
+        if self.cancelled.is_set():
+            raise JobCancelledError
+
+    def action_cancel(self) -> None:
+        if self.cancelled.is_set():
+            return
+        self.cancelled.set()
+        self.query_one("#progress-what", Static).update("Cancelling…")
+        self.query_one("#cancel", Button).disabled = True
+
+    @on(Button.Pressed, "#cancel")
+    def cancel_pressed(self) -> None:
+        self.action_cancel()
 
 
 class LoginScreen(ModalScreen[bool]):
@@ -285,6 +340,8 @@ class PlexlistsApp(App[None]):
     .dialog .title { text-style: bold; margin-bottom: 1; }
     .dialog .detail { margin-bottom: 1; }
     .dialog LoadingIndicator { height: 3; }
+    .dialog ProgressBar { width: 100%; margin-bottom: 1; }
+    .dialog ProgressBar Bar { width: 1fr; }
     .dialog OptionList { height: auto; max-height: 10; margin-bottom: 1; }
     .buttons { height: auto; align-horizontal: right; }
     .buttons Button { margin-left: 1; }
@@ -1052,34 +1109,51 @@ class PlexlistsApp(App[None]):
 
         def confirmed(ok: bool | None) -> None:
             if ok:
-                self.query_one("#log").remove_class("hidden")
-                self.do_imdb_update()
+                screen = ProgressScreen("Updating IMDb's ratings")
+                self.push_screen(screen)
+                self.do_imdb_update(screen)
 
         self.push_screen(
             ConfirmScreen(question, detail, yes="Download", variant="primary"), confirmed
         )
 
     @work(thread=True, exclusive=True, group="imdb")
-    def do_imdb_update(self) -> None:
+    def do_imdb_update(self, screen: ProgressScreen) -> None:
+        """Download and build, reporting to `screen`. Cancel stops the download; the
+        previous data, if any, is kept."""
         self.call_from_thread(self.log_line, "[bold]Updating IMDb data…[/bold]")
-        last: list[Any] = [None, -1]  # what was last logged, and its quarter
+        logged: set[str] = set()
+        last = [0.0]  # when the dialog was last updated
 
         def progress(what: str, done: int, total: int) -> None:
-            quarter = done * 4 // total if total else 0
-            if [what, quarter] != last:
-                last[:] = [what, quarter]
-                pct = f" {done * 100 // total}%" if total else ""
-                self.call_from_thread(self.log_line, f"[dim]{escape(what)}{pct}[/dim]")
+            screen.check()
+            new = what not in logged
+            if new:
+                logged.add(what)
+                self.call_from_thread(self.log_line, f"[dim]{escape(what)}…[/dim]")
+            # Each update waits for the UI: at most ten a second, so it doesn't slow
+            # a fast download.
+            now = time.monotonic()
+            if new or now - last[0] >= 0.1 or (total and done >= total):
+                last[0] = now
+                self.call_from_thread(screen.report, what, done, total)
 
         try:
             imdb.update(force=True, progress=progress)
+        except JobCancelledError:
+            self.call_from_thread(screen.dismiss)
+            self.call_from_thread(self.log_line, "IMDb update cancelled.")
+            self.call_from_thread(self.notify, "IMDb update cancelled.")
+            return
         except Exception as exc:
+            self.call_from_thread(screen.dismiss)
             self.call_from_thread(
                 self.report_error,
                 f"Couldn't update IMDb data: {type(exc).__name__}: {exc}",
                 "IMDb update failed",
             )
             return
+        self.call_from_thread(screen.dismiss)
         self.call_from_thread(self.imdb_updated)
 
     def imdb_updated(self) -> None:
