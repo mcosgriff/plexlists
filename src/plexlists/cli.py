@@ -3,7 +3,7 @@
 plexlists shows                         # available shows
 plexlists build-all                     # every show, e.g. from cron
 plexlists <show> list | show | build | posters | poster | pull-posters | remove | prune
-plexlists login | status | logout | paths | new
+plexlists login | status | logout | paths | new | suggest | imdb
 """
 
 import os
@@ -24,6 +24,7 @@ from plexlists.report import (
     entry_status,
     match_summary,
     next_unwatched,
+    playlist_size,
     result_lines,
     watched_progress,
 )
@@ -241,15 +242,16 @@ def make_show_app(show: Show) -> typer.Typer:
             t.add_column("Watched", justify="right")
         t.add_column("About", style="dim")
         for k, p in show.playlists.items():
+            result = session.match(show, k, show_title) if session else None
+            size = playlist_size(show, k, result)
             row = [
                 k,
                 escape(show.plex_name(k)),
-                str(len(p.episodes)),
-                hours(show.runtime(k)),
+                str(size[0]) if size else "[dim]—[/dim]",
+                hours(size[1]) if size else "[dim]—[/dim]",
                 "✓" if find_image(folder, k) else "[dim]—[/dim]",
             ]
-            if session:
-                result = session.match(show, k, show_title)
+            if session and result is not None:
                 made = times.get(show.plex_name(k))
                 row += [
                     match_summary(result),
@@ -316,6 +318,11 @@ def make_show_app(show: Show) -> typer.Typer:
                 row += [entry_status(show, entry), *(v or "[dim]—[/dim]" for v in info)]
             t.add_row(*row)
         console.print(t)
+        if p.rule and p.rule.from_library and not result:
+            console.print(
+                "[dim]That's everything on IMDb that qualifies: the playlist holds only what "
+                "you have. Add --plex to see which.[/dim]"
+            )
         if result:
             watched, total = watched_progress(result)
             console.print(f"{match_summary(result)} · {watched}/{total} watched")
@@ -933,6 +940,74 @@ def make_app() -> typer.Typer:
             raise fail(f"{failed} playlist(s) had errors.")
 
     app.add_typer(make_imdb_app(), name="imdb", rich_help_panel="General")
+
+    @app.command(rich_help_panel="General")
+    def suggest(
+        dry_run: Annotated[
+            bool,
+            typer.Option("--dry-run", "-n", help="List the suggestions without writing them."),
+        ] = False,
+        movies: Annotated[
+            bool,
+            typer.Option("--movies/--no-movies", help="Also suggest a movies file of film rules."),
+        ] = True,
+        yes: Annotated[bool, typer.Option("--yes", "-y", help="Don't ask first.")] = False,
+        url: UrlOpt = None,
+        token: TokenOpt = None,
+    ) -> None:
+        """
+        Suggest show files for what's in your Plex libraries, from IMDb's ratings.
+
+        Each TV show without a show file gets one with its top-rated episodes and
+        each season's best; your films get [bold]imdb-picks[/bold]: best rated, by
+        decade and by genre. Writes them to [bold]<config dir>/shows/[/bold] and
+        changes nothing in Plex: preview them with [cyan]show[/cyan], delete any
+        you don't want, and build the rest. Needs [cyan]plexlists imdb update[/cyan].
+        """
+        from plexlists import imdb
+        from plexlists import suggest as suggesting
+
+        db = imdb.open_db()
+        if db is None:
+            raise fail("No IMDb data yet: run `plexlists imdb update` first.")
+        plex = connect_plex(url, token)
+        try:
+            with console.status("Reading your Plex libraries…"):
+                found = suggesting.suggest(plex, db, shows, movies=movies)
+        finally:
+            db.close()
+        for s in found.skipped:
+            console.print(f"[dim]Skipping {escape(s.title)}: {escape(s.why)}[/dim]")
+        if not found.shows:
+            console.print(
+                f"Nothing to suggest: {found.covered} show(s) in Plex already have a show file."
+            )
+            return
+        t = Table(title="Suggested show files")
+        t.add_column("Show", style="bold cyan")
+        t.add_column("Title")
+        t.add_column("Playlists")
+        t.add_column("Based on", style="dim")
+        for s in found.shows:
+            t.add_row(s.slug, escape(s.title), escape(", ".join(s.playlists)), escape(s.detail))
+        console.print(t)
+        if dry_run:
+            return
+        if not yes and not typer.confirm(
+            f"Write {len(found.shows)} show file(s) to {config.user_shows_dir()}?"
+        ):
+            return
+        for s in found.shows:
+            try:
+                path = suggesting.write(s)
+            except FileExistsError:
+                console.print(f"[yellow]{escape(str(s.path))} already exists: skipped[/yellow]")
+                continue
+            console.print(f"[green]Wrote[/green] {escape(str(path))}")
+        console.print(
+            "Preview one with [cyan]plexlists <show> show top --plex[/cyan], then build "
+            "with [cyan]plexlists build-all[/cyan]."
+        )
 
     @app.command(rich_help_panel="General")
     def tui() -> None:

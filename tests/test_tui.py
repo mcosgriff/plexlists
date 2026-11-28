@@ -527,3 +527,51 @@ async def test_progress_dialog_closes_when_done(mirror: Path, config_dir: Path) 
         await settle(app, pilot)
         assert not isinstance(app.screen, ProgressScreen)
         assert tui.imdb.age_days() is not None
+
+
+async def test_suggest_needs_imdb_data() -> None:
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        await pilot.press("s")
+        await pilot.pause()
+        assert not isinstance(app.screen, tui.SuggestScreen)
+        assert any("press i" in n.message for n in app._notifications)
+
+
+async def test_suggest_adds_the_chosen_show_files(
+    monkeypatch: pytest.MonkeyPatch, imdb_db: Path, config_dir: Path, shows
+) -> None:
+    from tests import test_suggest
+
+    srv = test_suggest.server(shows)
+    monkeypatch.setattr(tui, "connect_session", lambda: tui.Session(srv))
+    monkeypatch.setattr(tui.suggesting, "MIN_FILMS", 5)
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        await pilot.press("s")
+        await settle(app, pilot)
+        screen = app.screen
+        assert isinstance(screen, tui.SuggestScreen)
+        assert [s.slug for s in screen.found.shows] == ["space-patrol", "imdb-picks"]
+        await pilot.press("a")  # untick all
+        assert not screen.query_one("#suggestions", tui.SelectionList).selected
+        await pilot.press("a", "down", "space")  # tick all, then untick IMDb Picks
+        await pilot.click("#add")
+        await settle(app, pilot)
+        assert not isinstance(app.screen, tui.SuggestScreen)
+        assert [p.name for p in (config_dir / "shows").iterdir()] == ["space-patrol.toml"]
+        assert Nav("space-patrol", "season-best") in app.nodes
+        assert app.current == Nav("space-patrol", "top")
+        rule = app.shows["space-patrol"].playlists["season-best"].rule
+        assert rule is not None and rule.owned
+        log = "\n".join(line.text for line in app.query_one("#log", RichLog).lines)
+        assert "Not suggested: Home Videos: not found on IMDb" in log
+
+        await pilot.press("s")  # only IMDb Picks is left
+        await settle(app, pilot)
+        screen = app.screen
+        assert isinstance(screen, tui.SuggestScreen)
+        assert [s.slug for s in screen.found.shows] == ["imdb-picks"]
+        await pilot.press("escape")
+        await pilot.pause()
+        assert len(list((config_dir / "shows").iterdir())) == 1

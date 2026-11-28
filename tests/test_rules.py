@@ -274,3 +274,26 @@ def test_show_with_plex_lists_the_films_you_have(monkeypatch, imdb_db: Path, con
     for title in ("Friday the 13th", "The Shining", "The Evil Dead", "Predator"):
         assert title in out
     assert "4 items" in out
+
+
+def test_per_season_rule(imdb_db: Path) -> None:
+    rule = Rule(per_season=1)
+    assert (
+        rule.describe() == "The best-rated episode of each season on IMDb, in the order they aired"
+    )
+    assert (
+        Rule(per_season=2, top=5)
+        .describe()
+        .startswith("The 2 best-rated episodes of each season on IMDb, 5 at most")
+    )
+    picked = imdb.pick_episodes(_episodes(imdb_db), Rule(per_season=1, min_votes=1000))
+    assert [(e.season, e.title) for e in picked] == [
+        (1, "Code of Honor"),
+        (2, "The Measure of a Man"),
+        (3, "The Best of Both Worlds"),
+        (4, "The Best of Both Worlds Part II"),
+        (5, "The Inner Light"),
+    ]
+    data = copy.deepcopy(TOP)
+    data["playlists"][0]["rule"] = {"per_season": 1}
+    assert parse_show(data, "tng").playlists["top"].rule == Rule(per_season=1)

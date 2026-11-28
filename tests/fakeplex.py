@@ -158,6 +158,7 @@ class FakeShow:
     eps: list[Item]
     artUrl: str | None = None  # noqa: N815
     library_section: Section | None = None
+    guids: list[Guid] = field(default_factory=list)
 
     def section(self) -> Section | None:
         return self.library_section

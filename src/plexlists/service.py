@@ -14,7 +14,7 @@ from typing import Any
 
 from plexlists import config
 from plexlists.matching import Library
-from plexlists.models import Ep, Show
+from plexlists.models import Ep, Rule, Show, keep_per_season
 from plexlists.sync import (
     file_hash,
     find_films,
@@ -148,6 +148,20 @@ def _owned(show: Show, entries: list[EntryResult], top: int) -> list[EntryResult
     return owned
 
 
+def _owned_episodes(entries: list[EntryResult], rule: Rule) -> list[EntryResult]:
+    """An `owned` episode rule's entries hold every episode that qualifies: keep the ones
+    Plex has, then the best `per_season` of each season and the best `top` overall,
+    still in the rule's order."""
+    owned = [r for r in entries if r.items]
+    ranked = sorted(owned, key=lambda r: (-r.ep.rating, -r.ep.votes))
+    if rule.per_season:
+        ranked = keep_per_season(ranked, rule.per_season, lambda r: r.ep.season)
+    if rule.top:
+        ranked = ranked[: rule.top]
+    best = {id(r) for r in ranked}
+    return [r for r in owned if id(r) in best]
+
+
 def _image_url(item: Any, attr: str) -> str | None:
     """A Plex item's thumbUrl/artUrl, falling back to the other one."""
     other = "thumbUrl" if attr == "artUrl" else "artUrl"
@@ -214,6 +228,8 @@ class Session:
             entries.append(EntryResult(ep, items, sugg))
         if playlist.rule and playlist.rule.films:
             entries = _owned(show, entries, playlist.rule.top)
+        elif playlist.rule and playlist.rule.owned:
+            entries = _owned_episodes(entries, playlist.rule)
         return MatchResult(key, entries)
 
     def backdrop(self, show: Show, key: str, title: str | None = None) -> bytes | None:

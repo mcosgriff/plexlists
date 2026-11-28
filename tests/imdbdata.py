@@ -55,6 +55,12 @@ TITLES = [
     ("tt0099999", "movie", "Tiny Horror", 1985, 80, "Horror", 9.1, 300),
     ("tt0077651", "movie", "Halloween", 1978, 91, "Horror,Thriller", 7.7, 310000),
     ("tt0089218", "tvMovie", "A TV Horror", 1985, 90, "Horror", 8.0, 5000),
+    # A series no built-in show covers, for suggestions: 12 episodes over 3 seasons.
+    ("tt0100001", "tvSeries", "Space Patrol", 1990, 30, "Sci-Fi", 7.5, 8000),
+    *(
+        (f"tt01001{n:02d}", "tvEpisode", f"Patrol {n}", 1990, 30, "Sci-Fi", 6 + n / 10, 500)
+        for n in range(1, 13)
+    ),
 ]
 # (id, parent, season, episode)
 EPISODES = [
@@ -68,6 +74,7 @@ EPISODES = [
     ("tt0708701", "tt0092455", 1, 4),
     ("tt0708702", "tt0092455", 1, 9),
     ("tt0900000", "tt0092455", 1, 10),  # no rating: left out
+    *((f"tt01001{n:02d}", "tt0100001", (n - 1) // 4 + 1, (n - 1) % 4 + 1) for n in range(1, 13)),
 ]
 
 

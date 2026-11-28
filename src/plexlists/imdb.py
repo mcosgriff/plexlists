@@ -25,7 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from plexlists import config
-from plexlists.models import Ep, Film, Rule, Show
+from plexlists.models import Ep, Film, Rule, Show, keep_per_season
 
 BASE_URL = "https://datasets.imdbws.com/"
 FILES = ("title.ratings", "title.basics", "title.episode")
@@ -278,6 +278,8 @@ def pick_episodes(episodes: list[Title], rule: Rule) -> list[Title]:
         and e.votes >= rule.min_votes
     ]
     best = sorted(qualify, key=lambda e: (-e.rating, -e.votes))
+    if rule.per_season:
+        best = keep_per_season(best, rule.per_season, lambda e: e.season)
     if rule.top:
         best = best[: rule.top]
     if rule.order == "aired":
@@ -345,11 +347,22 @@ def apply_rules(show: Show, db: Database | None) -> Show:
     episodes = db.episodes(series)
     for k, p in rules.items():
         assert p.rule is not None
-        chosen = pick_episodes(episodes, p.rule)
+        # Picking from what you have happens once Plex is matched (Session.match): until
+        # then, every episode that qualifies.
+        rule = replace(p.rule, top=0, per_season=0) if p.rule.owned else p.rule
+        chosen = pick_episodes(episodes, rule)
         playlists[k] = replace(
             p,
             episodes=tuple(
-                Ep(e.season, e.title, f"IMDb {e.rating:.1f}", imdb=e.id) for e in chosen
+                Ep(
+                    e.season,
+                    e.title,
+                    f"IMDb {e.rating:.1f}",
+                    imdb=e.id,
+                    rating=e.rating,
+                    votes=e.votes,
+                )
+                for e in chosen
             ),
             unresolved="" if chosen else "no episodes on IMDb match the rule",
         )

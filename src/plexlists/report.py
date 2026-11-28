@@ -11,6 +11,20 @@ from plexlists.models import Show
 from plexlists.service import ApplyResult, EntryResult, EntryStatus, MatchResult
 
 
+def playlist_size(show: Show, key: str, result: MatchResult | None) -> tuple[int, int] | None:
+    """(items, minutes) for a playlist, or None while that isn't known: a rule with no
+    IMDb data yet, or one that picks from what's in Plex before Plex is checked."""
+    p = show.playlists[key]
+    if p.rule and p.rule.from_library:
+        if result is None:
+            return None
+        eps = [r.ep for r in result.entries]
+        return len(eps), sum(show.minutes(e) for e in eps)
+    if p.rule and not p.episodes:
+        return None
+    return len(p.episodes), show.runtime(key)
+
+
 def match_summary(result: MatchResult) -> str:
     n = len(result.missing)
     return "[green]all matched[/green]" if not n else f"[yellow]{n} missing[/yellow]"

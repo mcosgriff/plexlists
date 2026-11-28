@@ -74,6 +74,9 @@ IMDb with the show's exact title):
     # min_rating   only episodes rated at least this, out of 10
     # min_votes    only episodes with at least this many votes
     # seasons      [first, last]: only these seasons
+    # per_season   only the best this many of each season (1: each season's best)
+    # owned        true: choose from the episodes in your Plex library, so `top`
+    #              and `per_season` count only episodes you have
     # order        "aired" (default) or "rating" (best first)
 
 The episodes are matched by title like any others, and the list follows IMDb's
@@ -103,6 +106,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -137,6 +141,8 @@ class Ep:
     note: str = ""
     film: str | None = None  # key into Show.films; title is unused for films
     imdb: str = ""  # the episode's IMDb ID, if known
+    rating: float = 0.0  # IMDb rating and votes, for episodes a rule chose
+    votes: int = 0
 
 
 EPISODE_ORDERS = ("aired", "rating")
@@ -153,6 +159,8 @@ class Rule:
     min_rating: float = 0.0
     min_votes: int = 0
     seasons: tuple[int, int] | None = None  # episodes only
+    per_season: int = 0  # episodes only: the best this many of each season (0 = no limit)
+    owned: bool = False  # episodes only: pick from the episodes in Plex, not all of them
     order: str = "aired"  # episodes: aired | rating; films: year | rating
     # Films only:
     films: bool = False
@@ -161,20 +169,36 @@ class Rule:
     years: tuple[int, int] | None = None
     types: tuple[str, ...] = ("movie",)
 
+    @property
+    def from_library(self) -> bool:
+        """Whether `top` and `per_season` count only what's in Plex, so which entries
+        make the list is only known once it's matched."""
+        return self.films or self.owned
+
     def describe(self) -> str:
         """'The 25 highest-rated episodes on IMDb, in the order they aired'."""
         if self.films:
             return self._describe_films()
-        text = (
-            f"The {self.top} highest-rated episodes on IMDb"
-            if self.top
-            else "Episodes chosen by their IMDb rating"
-        )
+        if self.per_season:
+            each = (
+                "The best-rated episode"
+                if self.per_season == 1
+                else f"The {self.per_season} best-rated episodes"
+            )
+            text = f"{each} of each season on IMDb"
+            if self.top:
+                text += f", {self.top} at most"
+        elif self.top:
+            text = f"The {self.top} highest-rated episodes on IMDb"
+        else:
+            text = "Episodes chosen by their IMDb rating"
         if self.min_rating:
             text += f", rated {self.min_rating:g} or higher"
         if self.seasons:
             first, last = self.seasons
             text += f", season {first}" if first == last else f", seasons {first}–{last}"
+        if self.owned:
+            text += ", of the ones you have"
         return text + (", in the order they aired" if self.order == "aired" else ", best first")
 
     def _describe_films(self) -> str:
@@ -193,6 +217,18 @@ class Rule:
         if self.exclude_genres:
             text += f", not {' or '.join(self.exclude_genres)}"
         return text + (", by year" if self.order == "year" else ", best first")
+
+
+def keep_per_season[T](ranked: list[T], n: int, season: Callable[[T], int | None]) -> list[T]:
+    """The first `n` of each season from a best-first list, still best first."""
+    count: dict[int | None, int] = {}
+    kept = []
+    for item in ranked:
+        s = season(item)
+        count[s] = count.get(s, 0) + 1
+        if count[s] <= n:
+            kept.append(item)
+    return kept
 
 
 @dataclass(frozen=True)
@@ -308,7 +344,9 @@ def _rule(raw: Any, where: str, movies: bool) -> Rule:
     if not isinstance(raw, dict):
         raise ShowFileError(f"{where}: must be a table, like {{ top = 25 }}")
     allowed = {"top", "min_rating", "min_votes", "order"} | (
-        {"genres", "exclude_genres", "years", "types"} if movies else {"seasons"}
+        {"genres", "exclude_genres", "years", "types"}
+        if movies
+        else {"seasons", "per_season", "owned"}
     )
     if unknown := sorted(set(raw) - allowed):
         raise ShowFileError(
@@ -327,7 +365,12 @@ def _rule(raw: Any, where: str, movies: bool) -> Rule:
         order=order,
     )
     if not movies:
-        return replace(rule, seasons=_range(raw, "seasons", where))
+        return replace(
+            rule,
+            seasons=_range(raw, "seasons", where),
+            per_season=_count(raw, "per_season", where),
+            owned=_opt(raw, "owned", bool, False, where),
+        )
     types = _words(raw, "types", where, ("movie",))
     if bad := [t for t in types if t not in FILM_TYPES]:
         raise ShowFileError(f"{where}: unknown type {bad[0]!r} (can be {', '.join(FILM_TYPES)})")

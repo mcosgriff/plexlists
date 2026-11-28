@@ -37,6 +37,7 @@ from textual.widgets import (
     OptionList,
     ProgressBar,
     RichLog,
+    SelectionList,
     Static,
     Tree,
 )
@@ -44,12 +45,14 @@ from textual.widgets.button import ButtonVariant
 from textual.widgets.option_list import Option
 
 from plexlists import auth, config, imdb
+from plexlists import suggest as suggesting
 from plexlists.models import BUILTIN_DIR, Show, discover
 from plexlists.report import (
     entry_details,
     entry_status,
     match_summary,
     next_unwatched,
+    playlist_size,
     result_lines,
     watched_progress,
 )
@@ -131,9 +134,10 @@ class ProgressScreen(ModalScreen[None]):
 
     BINDINGS: ClassVar[list[BindingType]] = [("escape", "cancel", "Cancel")]
 
-    def __init__(self, title: str) -> None:
+    def __init__(self, title: str, megabytes: bool = True) -> None:
         super().__init__()
         self.title_text = title
+        self.megabytes = megabytes  # done/total are bytes; otherwise a count of things
         self.cancelled = threading.Event()
 
     def compose(self) -> ComposeResult:
@@ -148,7 +152,12 @@ class ProgressScreen(ModalScreen[None]):
         """Called on the UI thread. total 0 = no idea how much is left."""
         if self.cancelled.is_set():
             return
-        amount = f"  {done / 1e6:.0f} of {total / 1e6:.0f} MB" if total else ""
+        if not total:
+            amount = ""
+        elif self.megabytes:
+            amount = f"  {done / 1e6:.0f} of {total / 1e6:.0f} MB"
+        else:
+            amount = f"  ({done + 1} of {total})"
         self.query_one("#progress-what", Static).update(f"{escape(what)}{amount}")
         self.query_one("#progress-bar", ProgressBar).update(
             total=total or None, progress=done if total else 0
@@ -169,6 +178,67 @@ class ProgressScreen(ModalScreen[None]):
     @on(Button.Pressed, "#cancel")
     def cancel_pressed(self) -> None:
         self.action_cancel()
+
+
+class SuggestScreen(ModalScreen[list[suggesting.Suggestion]]):
+    """Suggested show files, each ticked: dismisses with the ones to write."""
+
+    BINDINGS: ClassVar[list[BindingType]] = [
+        ("escape", "dismiss([])", "Cancel"),
+        ("a", "toggle_all", "Tick or untick all"),
+    ]
+
+    def __init__(self, found: suggesting.Suggestions) -> None:
+        super().__init__()
+        self.found = found
+
+    def compose(self) -> ComposeResult:
+        found = self.found
+        notes = [
+            "Show files for what's in your Plex libraries, with playlists built from "
+            "IMDb's ratings, picked from the episodes you have. Space ticks or unticks "
+            "one; a ticks or unticks them all. Nothing changes in Plex: they appear in "
+            "the list to preview and build like any other show."
+        ]
+        if found.covered:
+            notes.append(f"{found.covered} show(s) in Plex already have a show file.")
+        if found.skipped:
+            notes.append(f"{len(found.skipped)} skipped (press g for the log to see why).")
+        with Vertical(classes="dialog wide"):
+            yield Label("Suggested show files", classes="title")
+            yield Static("\n".join(escape(n) for n in notes), classes="detail")
+            yield SelectionList[int](
+                *(
+                    (
+                        Text.assemble((s.title, "bold"), "  ", (", ".join(s.playlists), "dim")),
+                        n,
+                        True,
+                    )
+                    for n, s in enumerate(found.shows)
+                ),
+                id="suggestions",
+            )
+            with Horizontal(classes="buttons"):
+                yield Button("Add selected", variant="primary", id="add")
+                yield Button("Cancel", id="cancel")
+
+    def on_mount(self) -> None:
+        self.query_one("#suggestions", SelectionList).focus()
+
+    def action_toggle_all(self) -> None:
+        choices = self.query_one("#suggestions", SelectionList)
+        if choices.selected:
+            choices.deselect_all()
+        else:
+            choices.select_all()
+
+    @on(Button.Pressed)
+    def pressed(self, event: Button.Pressed) -> None:
+        if event.button.id != "add":
+            self.dismiss([])
+            return
+        chosen = self.query_one("#suggestions", SelectionList).selected
+        self.dismiss([self.found.shows[n] for n in sorted(chosen)])
 
 
 class LoginScreen(ModalScreen[bool]):
@@ -343,6 +413,7 @@ class PlexlistsApp(App[None]):
     .dialog ProgressBar { width: 100%; margin-bottom: 1; }
     .dialog ProgressBar Bar { width: 1fr; }
     .dialog OptionList { height: auto; max-height: 10; margin-bottom: 1; }
+    .dialog SelectionList { height: auto; max-height: 20; margin-bottom: 1; }
     .buttons { height: auto; align-horizontal: right; }
     .buttons Button { margin-left: 1; }
     """
@@ -356,6 +427,7 @@ class PlexlistsApp(App[None]):
         Binding("x", "remove", "Remove"),
         Binding("r", "reload", "Reload"),
         Binding("i", "imdb_update", "IMDb data"),
+        Binding("s", "suggest", "Suggest shows"),
         Binding("a", "account", "Account"),
         Binding("slash", "filter", "Filter", key_display="/"),
         Binding("z", "toggle_fold", "Collapse/expand all"),
@@ -693,12 +765,13 @@ class PlexlistsApp(App[None]):
         )
         self.show_detail(None)
         folder = config.posters_dir(show.slug)
-        for key, p in show.playlists.items():
+        for key in show.playlists:
+            size = playlist_size(show, key, self.results.get((show.slug, key)))
             table.add_row(
                 key,
                 show.plex_name(key),
-                str(len(p.episodes)) if p.episodes or not p.rule else Text("—", style="dim"),
-                hours(show.runtime(key)),
+                str(size[0]) if size else Text("—", style="dim"),
+                hours(size[1]) if size else Text("—", style="dim"),
                 "✓" if find_image(folder, key) else Text("—", style="dim"),
                 Text.from_markup(self.plex_cell(show, key)),
                 self.created_cell(show, key),
@@ -717,7 +790,8 @@ class PlexlistsApp(App[None]):
     def render_playlist(self, show: Show, key: str) -> None:
         p = show.playlists[key]
         result = self.results.get((show.slug, key))
-        # A film rule's match keeps only the films Plex has, so rows follow the result.
+        # A rule that picks from what's in Plex keeps only what Plex has: rows follow the
+        # result.
         rows = [(r.ep, r) for r in result.entries] if result else [(e, None) for e in p.episodes]
         minutes = sum(show.minutes(e) for e, _ in rows)
         watched = f" · {w} watched" if (w := self.watched_text(result)) else ""
@@ -726,7 +800,7 @@ class PlexlistsApp(App[None]):
         self.query_one("#summary", Static).update(
             f"[bold]{escape(show.plex_name(key))}[/bold]\n"
             f"{escape(p.description)}\n"
-            f"{self.rule_line(p)}"
+            f"{self.rule_line(p, checked=result is not None)}"
             f"[dim]{len(rows)} items · {hours(minutes)} · {poster_s}"
             f"{self.times_summary(show, key)}{watched} · Plex: [/dim]{self.plex_cell(show, key)}"
         )
@@ -768,7 +842,7 @@ class PlexlistsApp(App[None]):
             self.load_details(show, key)
 
     @staticmethod
-    def rule_line(p: Any) -> str:
+    def rule_line(p: Any, checked: bool = True) -> str:
         """For a playlist built from IMDb: its rule and how fresh the data is, or why it's
         empty. A line of markup ending in a newline, or "" for other playlists."""
         if p.rule is None:
@@ -783,7 +857,13 @@ class PlexlistsApp(App[None]):
             return f"[yellow]{escape(p.unresolved or 'Nothing matches the rule.')}[/yellow]\n"
         rule = p.rule.describe()
         what = "" if rule == p.description else f": {escape(rule)}"
-        return f"[dim]Built from IMDb ratings{what} · data {age:.0f} days old (i to update)[/dim]\n"
+        line = f"[dim]Built from IMDb ratings{what} · data {age:.0f} days old (i to update)[/dim]\n"
+        if p.rule.from_library and not checked:
+            line += (
+                "[dim]Listing everything that qualifies until Plex is checked (c): the "
+                "playlist holds only what you have.[/dim]\n"
+            )
+        return line
 
     def can_auto_load(self, show: Show) -> bool:
         """Whether to fetch episode details unasked: only with a connection or a saved login."""
@@ -1160,6 +1240,87 @@ class PlexlistsApp(App[None]):
         self.log_line(f"[green]IMDb data updated:[/green] {escape(str(imdb.db_file()))}")
         self.action_reload()  # rule playlists fill in from the new data
         self.notify("IMDb data updated.")
+
+    def action_suggest(self) -> None:
+        """Suggest show files for what's in Plex, from IMDb's ratings."""
+        if imdb.age_days() is None:
+            self.notify(
+                "Suggestions come from IMDb's ratings: press i to download them first.",
+                severity="warning",
+            )
+            return
+        screen = ProgressScreen("Looking for shows to suggest", megabytes=False)
+        self.push_screen(screen)
+        self.do_suggest(screen)
+
+    @work(thread=True, exclusive=True, group="suggest")
+    def do_suggest(self, screen: ProgressScreen) -> None:
+        session = self.get_session()
+        if session is None:
+            self.call_from_thread(screen.dismiss)
+            return
+        last = [0.0]
+
+        def progress(what: str, done: int, total: int) -> None:
+            screen.check()
+            now = time.monotonic()
+            if not total or now - last[0] >= 0.1:
+                last[0] = now
+                self.call_from_thread(screen.report, what, done, total)
+
+        db = imdb.open_db()
+        try:
+            if db is None:
+                raise imdb.ImdbError("No IMDb data yet: press i to download it.")
+            found = suggesting.suggest(session.plex, db, self.shows, progress=progress)
+        except JobCancelledError:
+            self.call_from_thread(screen.dismiss)
+            self.call_from_thread(self.notify, "Cancelled.")
+            return
+        except Exception as exc:
+            self.call_from_thread(screen.dismiss)
+            self.call_from_thread(
+                self.report_error,
+                f"Couldn't suggest shows: {type(exc).__name__}: {exc}",
+                "Suggest failed",
+            )
+            return
+        finally:
+            if db is not None:
+                db.close()
+        self.call_from_thread(screen.dismiss)
+        self.call_from_thread(self.show_suggestions, found)
+
+    def show_suggestions(self, found: suggesting.Suggestions) -> None:
+        for s in found.skipped:
+            self.log_line(f"[dim]Not suggested: {escape(s.title)}: {escape(s.why)}[/dim]")
+        if not found.shows:
+            self.notify(
+                f"Nothing to suggest: the {found.covered} show(s) in Plex that IMDb knows "
+                "already have a show file."
+                if found.covered
+                else "Nothing to suggest: no shows or films in Plex that IMDb knows."
+            )
+            return
+        self.push_screen(SuggestScreen(found), self.add_suggestions)
+
+    def add_suggestions(self, chosen: list[suggesting.Suggestion] | None) -> None:
+        written = []
+        for s in chosen or []:
+            try:
+                path = suggesting.write(s)
+            except OSError as exc:
+                self.report_error(f"Couldn't write {s.path}: {exc}", "Suggest failed")
+                continue
+            written.append(s)
+            self.log_line(f"[green]Added[/green] {escape(s.title)}: {escape(str(path))}")
+        if not written:
+            return
+        # The reloaded tree opens on the first one's first playlist.
+        first = written[0]
+        self.current = Nav(first.slug, "best" if first.movies else "top")
+        self.action_reload()
+        self.notify(f"Added {len(written)} show file(s). Select one to preview, b to build.")
 
     def action_toggle_log(self) -> None:
         self.query_one("#log").toggle_class("hidden")

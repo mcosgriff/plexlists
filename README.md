@@ -20,6 +20,9 @@ Build curated TV show playlists in Plex, matched by episode title.
   every film matched by its IMDb ID.
 - **Top-rated on IMDb:** every built-in show has a "Top 20 on IMDb" playlist,
   chosen from IMDb's episode ratings and kept up to date as they change.
+- **Suggestions for your library:** `plexlists suggest` (or `s` in the app) writes
+  a show file for every TV show in your Plex libraries, with its top-rated
+  episodes and each season's best, plus playlists of your best-rated films.
 - **Interactive app:** run `plexlists` with no command for a Textual TUI to browse,
   check, build and manage posters. Every action is also a CLI command for scripting.
 - **Secure login:** Plex's JWT device flow, with the key in your OS keychain
@@ -76,6 +79,7 @@ each playlist's progress ("12/27"). This loads by itself once connected; without
 | `x` | Delete playlists from Plex (asks first) |
 | `r` | Reload show files and re-read your Plex library |
 | `i` | Download or update IMDb's ratings, for the playlists built from them (asks first; shows progress, and Cancel stops it) |
+| `s` | Suggest show files for what's in your Plex libraries, from IMDb's ratings: tick the ones to add |
 | `z` | Collapse all shows in the list, or expand them again |
 | `/` | Filter the list by show, playlist or episode title (`esc` clears it) |
 | `a` | Account: log in or out |
@@ -99,6 +103,7 @@ plexlists tng build --all --user kid   # for a managed or shared user, not you
 plexlists tng build --all --collection # as collections, which every user sees
 plexlists tng remove borg             # delete a playlist from Plex
 plexlists tng prune                   # delete ones you took out of the show file
+plexlists suggest --dry-run           # show files for the rest of your library
 plexlists status                      # login state and token expiry
 ```
 
@@ -165,9 +170,11 @@ rule = { top = 10, seasons = [1, 3], min_votes = 1000, order = "rating" }
 | `min_rating` | Only episodes rated at least this, out of 10. |
 | `min_votes` | Only episodes with at least this many votes. |
 | `seasons` | `[first, last]`: only these seasons. |
+| `per_season` | Only the best this many of each season: `1` for each season's best. |
+| `owned` | `true`: choose from the episodes in your library, so `top` and `per_season` count only episodes you have. Left out, a missing episode is listed as missing. |
 | `order` | `"aired"` (default) or `"rating"`, best first. |
 
-The episodes are matched to your library by title, like any others.
+The episodes are matched to your library by IMDb ID or title, like any others.
 
 ### Films by rule
 
@@ -204,6 +211,38 @@ rule = { top = 50, min_votes = 25000, order = "rating" }
 Save it as `<config dir>/shows/picks.toml` and it's a show like any other:
 `plexlists picks build --all --collection`. Films you don't have aren't listed as
 missing; the playlist grows as you add them to Plex.
+
+## Suggestions for your library
+
+The built-in shows are a handful; your library has more. `suggest` reads your
+Plex libraries and, from IMDb's data, writes a show file for each TV show that
+doesn't have one yet:
+
+```sh
+plexlists suggest --dry-run    # what it would write
+plexlists suggest              # write them (asks first)
+plexlists build-all            # build them, with everything else
+```
+
+Each show is matched to IMDb by the ID Plex has for it (or its title), and gets:
+
+- **Top 20 on IMDb** (top 10 for a show with fewer than 60 rated episodes)
+- **Best of Each Season**, for a show with three seasons or more
+
+Both use `owned = true`, so they're chosen from the episodes you have: if your
+library holds only some seasons, the top 20 are the best 20 of those. A show
+with fewer than 10 rated episodes on IMDb, or that IMDb doesn't know, is
+skipped and listed with the reason.
+
+Your films get one movies file, `imdb-picks`: your 50 best-rated films, and the
+best 25 of each decade and genre where you have at least 10 films.
+
+Nothing changes in Plex until you build. The files are ordinary show files in
+`<config dir>/shows/`: edit them, or delete the ones you don't want. Running
+`suggest` again only suggests shows that still have no file, so it never
+replaces one. In the app, press `s`, untick what you don't want (`a` unticks
+everything), and choose **Add selected**: the new shows appear in the list, ready
+to preview and build.
 
 ## Holiday movies
 
@@ -327,6 +366,7 @@ uv run ty check         # type check
 | `titles.py`, `matching.py` | Title normalization and episode matching |
 | `sync.py` | Finding shows and films in Plex, in-place playlist sync, artwork upload |
 | `imdb.py` | IMDb dataset download, local database, rule playlists |
+| `suggest.py` | Show files suggested for what's in Plex, from IMDb's data |
 | `posters.py` | Generated posters |
 | `auth.py`, `config.py` | Plex login, keychain storage, config paths |
 | `service.py` | Plex operations shared by the CLI and TUI |
