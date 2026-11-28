@@ -284,9 +284,10 @@ def make_show_app(show: Show) -> typer.Typer:
         k = resolve([key], False)[0]
         p = show.playlists[k]
         result = plex_session(url, token, show_title).match(show, k, show_title) if plex else None
-        t = Table(
-            title=f"{escape(show.plex_name(k))} — {len(p.episodes)} items, {hours(show.runtime(k))}"
-        )
+        # A film rule's match keeps only the films Plex has, so rows follow the result.
+        rows = [(r.ep, r) for r in result.entries] if result else [(e, None) for e in p.episodes]
+        minutes = sum(show.minutes(e) for e, _ in rows)
+        t = Table(title=f"{escape(show.plex_name(k))} — {len(rows)} items, {hours(minutes)}")
         t.add_column("#", justify="right", style="dim")
         t.add_column("Year" if show.movies else "S", justify="right")
         if result:
@@ -297,7 +298,7 @@ def make_show_app(show: Show) -> typer.Typer:
             for name in ("In Plex", "Aired", "Length", "Watched"):
                 t.add_column(name)
         up_next = next_unwatched(result) if result else None
-        for i, e in enumerate(p.episodes, 1):
+        for i, (e, entry) in enumerate(rows, 1):
             row = [
                 str(i),
                 (str(show.films[e.film].year) if show.movies else "film")
@@ -306,8 +307,7 @@ def make_show_app(show: Show) -> typer.Typer:
                 escape(show.display(e)),
                 escape(e.note),
             ]
-            if result:
-                entry = result.entries[i - 1]
+            if entry is not None:
                 d = entry_details(entry)
                 info = [d.aired, d.length, d.watched] if d else [""] * 3
                 if i - 1 == up_next:

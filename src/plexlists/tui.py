@@ -649,13 +649,16 @@ class PlexlistsApp(App[None]):
     def render_playlist(self, show: Show, key: str) -> None:
         p = show.playlists[key]
         result = self.results.get((show.slug, key))
+        # A film rule's match keeps only the films Plex has, so rows follow the result.
+        rows = [(r.ep, r) for r in result.entries] if result else [(e, None) for e in p.episodes]
+        minutes = sum(show.minutes(e) for e, _ in rows)
         watched = f" · {w} watched" if (w := self.watched_text(result)) else ""
         poster = find_image(config.posters_dir(show.slug), key)
         poster_s = f"poster: {escape(poster.name)}" if poster else "no poster"
         self.query_one("#summary", Static).update(
             f"[bold]{escape(show.plex_name(key))}[/bold]\n"
             f"{escape(p.description)}\n"
-            f"[dim]{len(p.episodes)} items · {hours(show.runtime(key))} · {poster_s}"
+            f"[dim]{len(rows)} items · {hours(minutes)} · {poster_s}"
             f"{self.times_summary(show, key)}{watched} · Plex: [/dim]{self.plex_cell(show, key)}"
         )
         table = self.query_one("#table", DataTable)
@@ -668,9 +671,9 @@ class PlexlistsApp(App[None]):
         )
         blank = Text("—", style="dim")
         up_next = next_unwatched(result) if result else None
-        for i, e in enumerate(p.episodes):
-            status = Text.from_markup(entry_status(show, result.entries[i])) if result else blank
-            d = entry_details(result.entries[i]) if result else None
+        for i, (e, entry) in enumerate(rows):
+            status = Text.from_markup(entry_status(show, entry)) if entry else blank
+            d = entry_details(entry) if entry else None
             info: list[Any] = [d.aired, d.length, d.watched] if d else [""] * 3
             if i == up_next:
                 info[2] = Text("▶ next", style="bold")
@@ -686,7 +689,11 @@ class PlexlistsApp(App[None]):
                 *(v or blank for v in info),
             )
         self.show_detail(0)
-        if (found := self.matching_episode(show, key)) is not None:
+        text = self.filter_text
+        found = next(
+            (n for n, (e, _) in enumerate(rows) if text and text in show.display(e).lower()), None
+        )
+        if found is not None:
             table.move_cursor(row=found)  # the episode the filter was looking for
         if result is None and self.can_auto_load(show):
             self.load_details(show, key)

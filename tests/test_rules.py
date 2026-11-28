@@ -262,3 +262,15 @@ def test_film_rule_top_is_the_best_you_have(monkeypatch, imdb_db: Path, config_d
     assert "created" in out
     (col,) = server.library.secs[1].colls
     assert [i.title for i in col.items()] == ["The Shining", "Predator"]  # by year
+
+
+def test_show_with_plex_lists_the_films_you_have(monkeypatch, imdb_db: Path, config_dir) -> None:
+    _library(monkeypatch)
+    write_movies_file(config_dir, {"genres": ["Horror"], "years": [1980, 1989]})
+    offline = invoke("picks", "show", "80s-horror")
+    assert "A Nightmare on Elm Street" in offline  # every candidate, without Plex
+    out = invoke("picks", "show", "80s-horror", "--plex")
+    assert "A Nightmare on Elm Street" not in out  # not in the library
+    for title in ("Friday the 13th", "The Shining", "The Evil Dead", "Predator"):
+        assert title in out
+    assert "4 items" in out

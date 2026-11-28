@@ -367,3 +367,28 @@ async def test_login_shows_a_plex_auth_url(monkeypatch) -> None:
         assert url in str(msg.render())
         assert opened == [url]
         approved.set()
+
+
+async def test_film_rule_playlist_lists_the_films_you_have(
+    monkeypatch, imdb_db: Path, config_dir: Path
+) -> None:
+    from tests.test_rules import _library, write_movies_file
+
+    srv = _library(monkeypatch)
+    monkeypatch.setattr(tui, "connect_session", lambda: tui.Session(srv))
+    write_movies_file(config_dir, {"genres": ["Horror"], "years": [1980, 1989]})
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        await select(app, pilot, Nav("picks", "80s-horror"))
+        table = app.query_one("#table", DataTable)
+        assert table.row_count == 6  # every candidate, before Plex is asked
+        await pilot.press("c")
+        await settle(app, pilot)
+        assert table.row_count == 4
+        assert [cell(app, r, 3) for r in range(4)] == [
+            "Friday the 13th",
+            "The Shining",
+            "The Evil Dead",
+            "Predator",
+        ]
+        assert "4 items" in str(app.query_one("#summary", Static).render())
