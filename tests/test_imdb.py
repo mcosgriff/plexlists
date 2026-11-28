@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from plexlists import imdb
-from tests.imdbdata import write_files
 from tests.test_cli import invoke
 
 
@@ -38,15 +37,6 @@ def test_missing_database() -> None:
     assert imdb.open_db() is None
     with pytest.raises(imdb.ImdbError, match="imdb update"):
         imdb.Database()
-
-
-@pytest.fixture
-def mirror(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Serve the test files from a file:// URL in place of datasets.imdbws.com."""
-    folder = tmp_path / "mirror"
-    write_files(folder)
-    monkeypatch.setattr(imdb, "BASE_URL", folder.as_uri() + "/")
-    return folder
 
 
 def test_update_downloads_builds_and_cleans_up(mirror: Path, config_dir: Path) -> None:

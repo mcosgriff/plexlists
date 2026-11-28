@@ -392,3 +392,80 @@ async def test_film_rule_playlist_lists_the_films_you_have(
             "Predator",
         ]
         assert "4 items" in str(app.query_one("#summary", Static).render())
+
+
+def summary(app: PlexlistsApp) -> str:
+    return str(app.query_one("#summary", Static).render())
+
+
+async def test_rule_playlist_without_data_says_press_i(config_dir: Path) -> None:
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        assert "needs IMDb data" in app.nodes[Nav("tng", "top")].label.plain
+        await select(app, pilot, Nav("tng", "top"))
+        assert "No IMDb data yet" in summary(app) and "Press i" in summary(app)
+        assert app.query_one("#table", DataTable).row_count == 0
+        await select(app, pilot, Nav("tng"))
+        top = list(app.shows["tng"].playlists).index("top")
+        assert cell(app, top, 2) == "—"  # items: unknown until there's data
+
+
+async def test_imdb_update_from_the_app(mirror: Path, config_dir: Path) -> None:
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        await select(app, pilot, Nav("tng", "top"))
+        await pilot.press("i")
+        await pilot.pause()
+        assert isinstance(app.screen, ConfirmScreen)
+        assert "Download IMDb's ratings?" in app.screen.question
+        await pilot.press("enter")  # Cancel has focus: nothing downloads
+        await settle(app, pilot)
+        assert tui.imdb.age_days() is None
+
+        await pilot.press("i")
+        await pilot.pause()
+        await pilot.click("#yes")
+        await settle(app, pilot)
+        assert tui.imdb.age_days() is not None
+        p = app.shows["tng"].playlists["top"]
+        assert len(p.episodes) == 9  # every rated episode in the test data
+        assert "needs IMDb data" not in app.nodes[Nav("tng", "top")].label.plain
+        await select(app, pilot, Nav("tng", "top"))
+        assert "Built from IMDb ratings" in summary(app)
+        assert app.query_one("#table", DataTable).row_count == 9
+        log = "\n".join(line.text for line in app.query_one("#log", RichLog).lines)
+        assert "Downloading title.basics.tsv.gz" in log and "IMDb data updated" in log
+
+        await pilot.press("i")
+        await pilot.pause()
+        assert "days old" in app.screen.detail  # an update, not a first download
+
+
+async def test_imdb_update_failure_is_reported(mirror: Path, config_dir: Path) -> None:
+    (mirror / "title.episode.tsv.gz").unlink()
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        await pilot.press("i")
+        await pilot.pause()
+        await pilot.click("#yes")
+        await settle(app, pilot)
+        log = "\n".join(line.text for line in app.query_one("#log", RichLog).lines)
+        assert "Couldn't update IMDb data" in log
+        assert tui.imdb.age_days() is None
+
+
+async def test_custom_rule_is_described(imdb_db: Path, config_dir: Path) -> None:
+    folder = config_dir / "shows"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "tng-best.toml").write_text(
+        '[show]\ntitle = "Star Trek: The Next Generation"\nimdb = "tt0092455"\n'
+        'label = "TNG best"\nprefix = "TNG: "\n'
+        '[[playlists]]\nkey = "early"\nname = "Early Best"\ndescription = "My picks"\n'
+        "rule = { top = 3, seasons = [1, 3] }\n"
+    )
+    app = PlexlistsApp()
+    async with app.run_test(size=(160, 40)) as pilot:
+        await select(app, pilot, Nav("tng-best", "early"))
+        text = summary(app)
+        assert "My picks" in text
+        assert "Built from IMDb ratings: The 3 highest-rated episodes on IMDb, seasons 1–3" in text

@@ -104,3 +104,15 @@ def imdb_db(tmp_path: Path, config_dir: Path) -> Path:
         files["title.ratings"], files["title.basics"], files["title.episode"], imdb.db_file()
     )
     return imdb.db_file()
+
+
+@pytest.fixture
+def mirror(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Serve tests/imdbdata.py's files from a file:// URL in place of datasets.imdbws.com."""
+    from plexlists import imdb
+    from tests.imdbdata import write_files
+
+    folder = tmp_path / "mirror"
+    write_files(folder)
+    monkeypatch.setattr(imdb, "BASE_URL", folder.as_uri() + "/")
+    return folder

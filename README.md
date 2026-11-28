@@ -75,6 +75,7 @@ each playlist's progress ("12/27"). This loads by itself once connected; without
 | `e` | Edit the show file in `$EDITOR` (copies a built-in show to your folder first) |
 | `x` | Delete playlists from Plex (asks first) |
 | `r` | Reload show files and re-read your Plex library |
+| `i` | Download or update IMDb's ratings, for the playlists built from them (asks first) |
 | `z` | Collapse all shows in the list, or expand them again |
 | `/` | Filter the list by show, playlist or episode title (`esc` clears it) |
 | `a` | Account: log in or out |
@@ -140,6 +141,10 @@ personal, non-commercial use) and keeps the rated titles in
 `<config dir>/imdb.sqlite`. Run it again now and then (it skips the download
 while the data is under a week old) and the playlists follow the new ratings on
 the next build. Until then they're skipped, and `build-all` says so once.
+
+In the app, press `i` to download or update the data. Until you do, these
+playlists are marked "needs IMDb data"; afterwards each one's header says what
+its rule is and how old the data is.
 
 Write your own with a `rule` in place of `episodes`:
 

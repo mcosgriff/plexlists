@@ -1,4 +1,5 @@
-"""Textual TUI: browse shows and playlists, check matches, build, generate posters.
+"""Textual TUI: browse shows and playlists, check matches, build, generate posters,
+and download IMDb's ratings for the playlists built from them.
 
 Plex calls block, so they run in thread workers and post results back to the UI.
 """
@@ -37,9 +38,10 @@ from textual.widgets import (
     Static,
     Tree,
 )
+from textual.widgets.button import ButtonVariant
 from textual.widgets.option_list import Option
 
-from plexlists import auth, config
+from plexlists import auth, config, imdb
 from plexlists.models import BUILTIN_DIR, Show, discover
 from plexlists.report import (
     entry_details,
@@ -91,9 +93,11 @@ class Nav:
 class ConfirmScreen(ModalScreen[bool]):
     BINDINGS: ClassVar[list[BindingType]] = [("escape", "dismiss(False)", "Cancel")]
 
-    def __init__(self, question: str, detail: str = "", yes: str = "Yes") -> None:
+    def __init__(
+        self, question: str, detail: str = "", yes: str = "Yes", variant: ButtonVariant = "error"
+    ) -> None:
         super().__init__()
-        self.question, self.detail, self.yes = question, detail, yes
+        self.question, self.detail, self.yes, self.variant = question, detail, yes, variant
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
@@ -101,7 +105,7 @@ class ConfirmScreen(ModalScreen[bool]):
             if self.detail:
                 yield Static(self.detail, classes="detail")
             with Horizontal(classes="buttons"):
-                yield Button(self.yes, variant="error", id="yes")
+                yield Button(self.yes, variant=self.variant, id="yes")
                 yield Button("Cancel", id="no")
 
     def on_mount(self) -> None:
@@ -294,6 +298,7 @@ class PlexlistsApp(App[None]):
         Binding("e", "edit_show", "Edit show"),
         Binding("x", "remove", "Remove"),
         Binding("r", "reload", "Reload"),
+        Binding("i", "imdb_update", "IMDb data"),
         Binding("a", "account", "Account"),
         Binding("slash", "filter", "Filter", key_display="/"),
         Binding("z", "toggle_fold", "Collapse/expand all"),
@@ -563,7 +568,13 @@ class PlexlistsApp(App[None]):
         self.query_one("#nav", Tree).focus()
 
     def playlist_label(self, show: Show, key: str) -> Text:
-        label = Text(show.playlists[key].name, style="dim" if show.slug in self.absent else "")
+        p = show.playlists[key]
+        label = Text(p.name, style="dim" if show.slug in self.absent else "")
+        if p.rule and not p.episodes:
+            label.stylize("dim")
+            no_data = imdb.age_days() is None
+            label.append("  needs IMDb data" if no_data else "  empty", style="dim italic")
+            return label
         result = self.results.get((show.slug, key))
         if result is not None:
             label.append(
@@ -629,7 +640,7 @@ class PlexlistsApp(App[None]):
             table.add_row(
                 key,
                 show.plex_name(key),
-                str(len(p.episodes)),
+                str(len(p.episodes)) if p.episodes or not p.rule else Text("—", style="dim"),
                 hours(show.runtime(key)),
                 "✓" if find_image(folder, key) else Text("—", style="dim"),
                 Text.from_markup(self.plex_cell(show, key)),
@@ -658,6 +669,7 @@ class PlexlistsApp(App[None]):
         self.query_one("#summary", Static).update(
             f"[bold]{escape(show.plex_name(key))}[/bold]\n"
             f"{escape(p.description)}\n"
+            f"{self.rule_line(p)}"
             f"[dim]{len(rows)} items · {hours(minutes)} · {poster_s}"
             f"{self.times_summary(show, key)}{watched} · Plex: [/dim]{self.plex_cell(show, key)}"
         )
@@ -697,6 +709,24 @@ class PlexlistsApp(App[None]):
             table.move_cursor(row=found)  # the episode the filter was looking for
         if result is None and self.can_auto_load(show):
             self.load_details(show, key)
+
+    @staticmethod
+    def rule_line(p: Any) -> str:
+        """For a playlist built from IMDb: its rule and how fresh the data is, or why it's
+        empty. A line of markup ending in a newline, or "" for other playlists."""
+        if p.rule is None:
+            return ""
+        age = imdb.age_days()
+        if age is None:
+            return (
+                "[yellow]No IMDb data yet.[/yellow] Press [bold]i[/bold] to download IMDb's "
+                "ratings (about 300 MB), and this playlist fills in.\n"
+            )
+        if not p.episodes:
+            return f"[yellow]{escape(p.unresolved or 'Nothing matches the rule.')}[/yellow]\n"
+        rule = p.rule.describe()
+        what = "" if rule == p.description else f": {escape(rule)}"
+        return f"[dim]Built from IMDb ratings{what} · data {age:.0f} days old (i to update)[/dim]\n"
 
     def can_auto_load(self, show: Show) -> bool:
         """Whether to fetch episode details unasked: only with a connection or a saved login."""
@@ -1002,6 +1032,60 @@ class PlexlistsApp(App[None]):
         self.notify("Reloaded show files.")
         if has_login():
             self.connect_in_background()
+
+    def action_imdb_update(self) -> None:
+        """Download IMDb's ratings for the playlists built from them, after asking."""
+        age = imdb.age_days()
+        if age is None:
+            question = "Download IMDb's ratings?"
+            detail = (
+                "About 300 MB from datasets.imdbws.com (IMDb's data for personal, "
+                "non-commercial use), then under a minute to build the database. "
+                "The playlists built from IMDb ratings fill in once it's done."
+            )
+        else:
+            question = "Update IMDb's ratings?"
+            detail = (
+                f"Your copy is {age:.1f} days old. Updating downloads about 300 MB again, "
+                "and the playlists built from IMDb ratings follow the new ratings."
+            )
+
+        def confirmed(ok: bool | None) -> None:
+            if ok:
+                self.query_one("#log").remove_class("hidden")
+                self.do_imdb_update()
+
+        self.push_screen(
+            ConfirmScreen(question, detail, yes="Download", variant="primary"), confirmed
+        )
+
+    @work(thread=True, exclusive=True, group="imdb")
+    def do_imdb_update(self) -> None:
+        self.call_from_thread(self.log_line, "[bold]Updating IMDb data…[/bold]")
+        last: list[Any] = [None, -1]  # what was last logged, and its quarter
+
+        def progress(what: str, done: int, total: int) -> None:
+            quarter = done * 4 // total if total else 0
+            if [what, quarter] != last:
+                last[:] = [what, quarter]
+                pct = f" {done * 100 // total}%" if total else ""
+                self.call_from_thread(self.log_line, f"[dim]{escape(what)}{pct}[/dim]")
+
+        try:
+            imdb.update(force=True, progress=progress)
+        except Exception as exc:
+            self.call_from_thread(
+                self.report_error,
+                f"Couldn't update IMDb data: {type(exc).__name__}: {exc}",
+                "IMDb update failed",
+            )
+            return
+        self.call_from_thread(self.imdb_updated)
+
+    def imdb_updated(self) -> None:
+        self.log_line(f"[green]IMDb data updated:[/green] {escape(str(imdb.db_file()))}")
+        self.action_reload()  # rule playlists fill in from the new data
+        self.notify("IMDb data updated.")
 
     def action_toggle_log(self) -> None:
         self.query_one("#log").toggle_class("hidden")
