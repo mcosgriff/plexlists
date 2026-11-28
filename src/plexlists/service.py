@@ -152,6 +152,7 @@ class Session:
         self._libraries: dict[tuple[str, str], Library] = {}
         self._show_objs: dict[tuple[str, str], Any] = {}  # None for a movies file
         self._film_sections: dict[tuple[str, str], dict[Any, Any]] = {}  # ratingKey -> section
+        self._imdb: dict[Any, dict[str, Any]] = {}  # movie library -> IMDb ID -> movie
 
     @property
     def server_name(self) -> str:
@@ -164,7 +165,7 @@ class Session:
             show_obj = None if show.movies else find_show(self.plex, title)
             if show_obj is None and not show.movies:
                 raise ShowNotFoundError(f"Couldn't find '{title}' in any TV library.")
-            found = find_films(self.plex, show.films) if show.films else {}
+            found = find_films(self.plex, show.films, self._imdb) if show.films else {}
             if show.movies and not found:
                 raise ShowNotFoundError(f"None of {show.title}'s films are in a movie library.")
             films = {k: m for k, (m, _) in found.items()}
@@ -176,6 +177,7 @@ class Session:
 
     def forget(self, show: Show | None = None) -> None:
         """Drop cached episode lists (e.g. after adding episodes to Plex)."""
+        self._imdb.clear()  # films may have been added too
         if show is None:
             self._libraries.clear()
             self._show_objs.clear()

@@ -6,6 +6,7 @@ playlist's identity, so posters and art survive a rebuild.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,19 +37,29 @@ def _imdb_ids(section: Any) -> dict[str, Any]:
     return found
 
 
-def find_films(plex: Any, films: dict[str, Film]) -> dict[str, tuple[Any, Any]]:
+def find_films(
+    plex: Any, films: dict[str, Film], imdb_cache: dict[Any, dict[str, Any]] | None = None
+) -> dict[str, tuple[Any, Any]]:
     """Locate films in any movie library: by IMDb ID if the film has one and Plex knows
-    it, otherwise by search word + year. Returns key -> (movie, its library section)."""
+    it, otherwise by search word + year. Returns key -> (movie, its library section).
+
+    Reading a library's IMDb IDs means listing every movie in it, so pass the same
+    `imdb_cache` dict to each call to do that once per library rather than per show.
+    """
     found: dict[str, tuple[Any, Any]] = {}
+    cache = {} if imdb_cache is None else imdb_cache
     for section in plex.library.sections():
         if section.type != "movie":
             continue
         by_imdb: dict[str, Any] = {}
         if any(f.imdb for f in films.values()):
-            try:
-                by_imdb = _imdb_ids(section)
-            except Exception:
-                by_imdb = {}
+            section_id = getattr(section, "key", None) or id(section)
+            # On failure nothing is cached, so it's tried again next time; meanwhile
+            # films are searched for by title.
+            if section_id not in cache:
+                with contextlib.suppress(Exception):
+                    cache[section_id] = _imdb_ids(section)
+            by_imdb = cache.get(section_id, {})
         for key, f in films.items():
             if key in found:
                 continue

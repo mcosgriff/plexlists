@@ -134,11 +134,13 @@ class Section:
     type: str
     items: list[Any]
     colls: list[FakeCollection] = field(default_factory=list)
+    all_calls: int = 0  # how many times every item was listed
 
     def search(self, title: str) -> list[Any]:
         return [i for i in self.items if norm(title) in norm(i.title)]
 
     def all(self, **_: Any) -> list[Any]:
+        self.all_calls += 1
         return list(self.items)
 
     def collections(self) -> list[FakeCollection]:

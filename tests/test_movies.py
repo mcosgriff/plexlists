@@ -143,3 +143,21 @@ def test_server_without_any_of_the_films(monkeypatch) -> None:
     assert "None of Holiday Movies's films are in a movie library." in out
     assert "--show-title" not in out
     assert "Holiday Movies: not in your Plex library" in invoke("build-all")
+
+
+def test_each_movie_library_is_scanned_once_per_session() -> None:
+    from plexlists.service import Session
+
+    server = server_with(
+        movie(1, "Elf", 2003, "tt0319343"), movie(2, "Die Hard", 1988, "tt0095016")
+    )
+    (movies,) = [s for s in server.library.secs if s.type == "movie"]
+    session = Session(server)
+    for slug in ("one", "two", "three"):
+        lib = session.library(parse_show(copy.deepcopy(MOVIES), slug))
+        assert {m.ratingKey for m in lib.films.values()} == {1, 2}
+    assert movies.all_calls == 1
+
+    session.forget()  # e.g. the TUI's reload: films may have been added
+    session.library(parse_show(copy.deepcopy(MOVIES), "one"))
+    assert movies.all_calls == 2
