@@ -62,6 +62,9 @@ class FakePlaylist:
     def editSummary(self, text: str) -> None:  # noqa: N802
         self.summary = text
 
+    def editTitle(self, title: str) -> None:  # noqa: N802
+        self.title = title
+
     def uploadPoster(self, filepath: str) -> None:  # noqa: N802
         self.posters.append(filepath)
 
@@ -112,6 +115,9 @@ class FakeCollection:
 
     def editSummary(self, text: str) -> None:  # noqa: N802
         self.summary = text
+
+    def editTitle(self, title: str) -> None:  # noqa: N802
+        self.title = title
 
     def uploadPoster(self, filepath: str) -> None:  # noqa: N802
         self.posters.append(filepath)

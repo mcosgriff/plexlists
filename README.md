@@ -5,7 +5,8 @@ Build curated TV show playlists in Plex, matched by episode title.
 - **Title matching:** works whether your rips use DVD or aired order. Two-parters
   match as separate parts ("Descent (1)", "Part II") or one combined file.
 - **In-place updates:** rebuilding adds, removes and reorders items without
-  recreating the playlist, so custom posters survive.
+  recreating the playlist, so custom posters survive. Rename a playlist (or change
+  the show's `prefix`) and the next build renames it in Plex instead of making a new one.
 - **Posters:** generate title cards over artwork from your Plex library, or
   import your own image and have it cropped to fit.
 - **Shows as TOML:** ships with *The X-Files*, five *Star Trek* series (the

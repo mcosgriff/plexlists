@@ -19,14 +19,6 @@ def invoke(*args: str) -> str:
     return result.output
 
 
-@pytest.fixture
-def plex(monkeypatch: pytest.MonkeyPatch, make_server, shows):
-    """Point the CLI at a fake TNG server."""
-    server: FakeServer = make_server(shows["tng"])
-    monkeypatch.setattr(cli, "connect_plex", lambda url, token: server)
-    return server
-
-
 def use(monkeypatch: pytest.MonkeyPatch, server: FakeServer) -> None:
     monkeypatch.setattr(cli, "connect_plex", lambda url, token: server)
 

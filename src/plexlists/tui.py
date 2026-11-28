@@ -868,8 +868,8 @@ class PlexlistsApp(App[None]):
             return
         try:
             targets = session.find_playlists(show, keys)
-            for pl in targets:
-                pl.delete()
+            for key, pl in targets:
+                session.delete(show, key, pl)
             self.call_from_thread(self.set_times, session.playlist_times())
         except Exception as exc:
             self.call_from_thread(self.report_error, f"{type(exc).__name__}: {exc}")

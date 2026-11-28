@@ -80,3 +80,13 @@ def make_server():
         )
 
     return _make
+
+
+@pytest.fixture
+def plex(monkeypatch: pytest.MonkeyPatch, make_server, shows) -> FakeServer:
+    """Point the CLI at a fake TNG server."""
+    from plexlists import cli
+
+    server: FakeServer = make_server(shows["tng"])
+    monkeypatch.setattr(cli, "connect_plex", lambda url, token: server)
+    return server

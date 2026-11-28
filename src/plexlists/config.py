@@ -3,6 +3,7 @@
     <config dir>/config.json     device ID, chosen server, username (not secret)
     <config dir>/artwork.json    hashes of uploaded posters (not secret)
     <config dir>/playlists.json  when each playlist was created in Plex, per server (a cache)
+    <config dir>/ids.json        Plex IDs of the playlists and collections plexlists made
     <config dir>/secrets.json    device key + token, ONLY with `login --store file`
     <config dir>/shows/*.toml    your own show definitions
     <config dir>/posters/<show>/ poster and background images
@@ -55,6 +56,10 @@ def artwork_state_file() -> Path:
 
 def playlists_state_file() -> Path:
     return app_dir() / "playlists.json"
+
+
+def ids_state_file() -> Path:
+    return app_dir() / "ids.json"
 
 
 def user_shows_dir() -> Path:

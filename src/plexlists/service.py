@@ -125,6 +125,14 @@ class ShowNotFoundError(LookupError):
     pass
 
 
+def _with_rename(action: str, renamed: str | None, dry_run: bool) -> str:
+    """'updated (+1)' -> "renamed from 'Old', updated (+1)"."""
+    if renamed is None:
+        return action
+    rename = f"{'would rename' if dry_run else 'renamed'} from '{renamed}'"
+    return rename if action == "unchanged" else f"{rename}, {action}"
+
+
 def _image_url(item: Any, attr: str) -> str | None:
     """A Plex item's thumbUrl/artUrl, falling back to the other one."""
     other = "thumbUrl" if attr == "artUrl" else "artUrl"
@@ -132,10 +140,15 @@ def _image_url(item: Any, attr: str) -> str | None:
 
 
 class Session:
-    """A connected Plex server plus per-show caches of its episodes."""
+    """A connected Plex server plus per-show caches of its episodes.
 
-    def __init__(self, plex: Any) -> None:
+    `owner` names the managed or shared user whose playlists these are (None: yours),
+    so the Plex IDs plexlists remembers for each user's playlists don't mix.
+    """
+
+    def __init__(self, plex: Any, owner: str | None = None) -> None:
         self.plex = plex
+        self.owner = owner
         self._libraries: dict[tuple[str, str], Library] = {}
         self._show_objs: dict[tuple[str, str], Any] = {}  # None for a movies file
         self._film_sections: dict[tuple[str, str], dict[Any, Any]] = {}  # ratingKey -> section
@@ -212,6 +225,52 @@ class Session:
         resp.raise_for_status()
         return resp.content
 
+    # ------------------------------------------------------------ remembered IDs
+    #
+    # Each playlist or collection plexlists builds is remembered by its Plex ID, so
+    # it's still found after its name changes in the show file (and is renamed in
+    # place), and so `prune` knows which ones plexlists made.
+
+    def _id_prefix(self, show: Show, collection: bool = False) -> str:
+        scope = "collections" if collection else f"playlists@{self.owner or ''}"
+        return f"{self.plex.machineIdentifier}/{scope}/{show.slug}/"
+
+    def _remember(self, show: Show, key: str, obj: Any, collection: bool = False) -> None:
+        ids = config.read_json(config.ids_state_file())
+        id_key = self._id_prefix(show, collection) + key
+        if ids.get(id_key) != str(obj.ratingKey):
+            ids[id_key] = str(obj.ratingKey)
+            config.write_json(config.ids_state_file(), ids)
+
+    def _forget_ids(self, show: Show, keys: list[str], collection: bool = False) -> None:
+        ids = config.read_json(config.ids_state_file())
+        prefix = self._id_prefix(show, collection)
+        if any(ids.pop(prefix + k, None) is not None for k in keys):
+            config.write_json(config.ids_state_file(), ids)
+
+    def _lookup(
+        self, show: Show, key: str, found: dict[str, Any], collection: bool = False
+    ) -> Any | None:
+        """The playlist (or collection) for a key: the one plexlists made, by its Plex ID,
+        else the one with the playlist's name."""
+        rk = config.read_json(config.ids_state_file()).get(self._id_prefix(show, collection) + key)
+        if rk is not None:
+            for obj in found.values():
+                if str(obj.ratingKey) == rk:
+                    return obj
+        return found.get(show.plex_name(key))
+
+    def _rename(self, obj: Any, name: str, found: dict[str, Any], dry_run: bool) -> str | None:
+        """Give a playlist or collection its new name. Returns the old name, if it changed."""
+        old = obj.title
+        if old == name:
+            return None
+        if not dry_run:
+            obj.editTitle(name)
+            found.pop(old, None)
+            found[name] = obj
+        return old
+
     def existing_playlists(self) -> dict[str, Any]:
         found: dict[str, Any] = {}
         for pl in self.plex.playlists(playlistType="video"):
@@ -254,7 +313,7 @@ class Session:
         name, description = show.plex_name(key), show.playlists[key].description
         if existing is None:
             existing = self.existing_playlists()
-        pl = existing.get(name)
+        pl = self._lookup(show, key, existing)
         if pl is not None and pl.smart:
             return ApplyResult(
                 "skipped",
@@ -270,10 +329,13 @@ class Session:
                 pl = self.plex.createPlaylist(name, items=items)
                 existing[name] = pl
         else:
-            action = sync_playlist(self.plex, pl, items, dry_run)
-        if pl is not None and not dry_run and (pl.summary or "") != description:
-            with contextlib.suppress(Exception):
-                pl.editSummary(description)
+            renamed = self._rename(pl, name, existing, dry_run)
+            action = _with_rename(sync_playlist(self.plex, pl, items, dry_run), renamed, dry_run)
+        if pl is not None and not dry_run:
+            self._remember(show, key, pl)
+            if (pl.summary or "") != description:
+                with contextlib.suppress(Exception):
+                    pl.editSummary(description)
 
         out = ApplyResult(action)
         if artwork:
@@ -324,7 +386,8 @@ class Session:
         movies file, films in a different movie library from the rest."""
         key = result.key
         name, description = show.plex_name(key), show.playlists[key].description
-        col = self.collections(show, title).get(name)
+        cols = self.collections(show, title)
+        col = self._lookup(show, key, cols, collection=True)
         if col is not None and col.smart:
             return ApplyResult(
                 "skipped",
@@ -345,10 +408,13 @@ class Session:
                 col = section.createCollection(name, items=items)
                 order_collection(col, items)
         else:
-            action = sync_collection(col, items, dry_run)
-        if col is not None and not dry_run and (col.summary or "") != description:
-            with contextlib.suppress(Exception):
-                col.editSummary(description)
+            renamed = self._rename(col, name, cols, dry_run)
+            action = _with_rename(sync_collection(col, items, dry_run), renamed, dry_run)
+        if col is not None and not dry_run:
+            self._remember(show, key, col, collection=True)
+            if (col.summary or "") != description:
+                with contextlib.suppress(Exception):
+                    col.editSummary(description)
 
         out = ApplyResult(action)
         if artwork:
@@ -382,7 +448,7 @@ class Session:
 
         if existing is None:
             existing = self.existing_playlists()
-        pl = existing.get(show.plex_name(key))
+        pl = self._lookup(show, key, existing)
         if pl is None:
             return ["not in Plex"]
         thumb = getattr(pl, "thumb", None)
@@ -405,6 +471,25 @@ class Session:
         config.write_json(config.artwork_state_file(), state)
         return done or ["no custom artwork in Plex"]
 
-    def find_playlists(self, show: Show, keys: list[str]) -> list[Any]:
-        names = {show.plex_name(k) for k in keys}
-        return [pl for pl in self.plex.playlists() if pl.title in names]
+    def find_playlists(self, show: Show, keys: list[str]) -> list[tuple[str, Any]]:
+        """(key, playlist) for each of these keys that has a playlist in Plex."""
+        found: dict[str, Any] = {}
+        for pl in self.plex.playlists():
+            found.setdefault(pl.title, pl)
+        return [(k, pl) for k in keys if (pl := self._lookup(show, k, found)) is not None]
+
+    def find_collections(
+        self, show: Show, keys: list[str], title: str | None = None
+    ) -> list[tuple[str, Any]]:
+        """(key, collection) for each of these keys that has a collection in Plex."""
+        cols = self.collections(show, title)
+        return [
+            (k, col)
+            for k in keys
+            if (col := self._lookup(show, k, cols, collection=True)) is not None
+        ]
+
+    def delete(self, show: Show, key: str, obj: Any, collection: bool = False) -> None:
+        """Delete a playlist or collection from Plex, and forget its ID."""
+        obj.delete()
+        self._forget_ids(show, [key], collection)

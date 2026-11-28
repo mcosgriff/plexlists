@@ -71,7 +71,7 @@ def sessions_for(plex: Any, users: list[str] | None) -> list[tuple[str | None, S
     """(user, session) to act on: you (None) by default, otherwise each named user."""
     if not users:
         return [(None, Session(plex))]
-    return [(u, Session(connect_user(plex, u))) for u in users]
+    return [(u, Session(connect_user(plex, u), owner=u)) for u in users]
 
 
 def print_result(show: Show, result: MatchResult, out: ApplyResult) -> None:
@@ -605,40 +605,50 @@ def make_show_app(show: Show) -> typer.Typer:
         """
         Delete playlists from Plex.
 
-        Only touches playlists (or, with --collection, collections in the show's
-        library) whose name exactly matches one of this show's playlists.
-        Episodes and watch history aren't affected.
+        Only touches the playlists (or, with --collection, collections in the show's
+        library) that plexlists built for these keys, or failing that, ones whose
+        name exactly matches. Episodes and watch history aren't affected.
         """
         keys = resolve(keys, all_)
         if collection and users:
             raise typer.BadParameter("A collection is shared by every user: drop --user.")
         kind = "collection" if collection else "playlist"
-        targets: list[tuple[str | None, Any]] = []
+        targets: list[tuple[str | None, Session, str, Any]] = []
         with console.status("Connecting to Plex..."):
             for user, session in sessions_for(connect_plex(url, token), users):
                 if collection:
                     try:
-                        cols = session.collections(show, show_title)
+                        found = session.find_collections(show, keys, show_title)
                     except ShowNotFoundError as exc:
                         raise fail(escape(str(exc))) from None
-                    names = [show.plex_name(k) for k in keys]
-                    targets += [(None, cols[n]) for n in names if n in cols]
                 else:
-                    targets += [(user, pl) for pl in session.find_playlists(show, keys)]
+                    found = session.find_playlists(show, keys)
+                targets += [(user, session, k, obj) for k, obj in found]
         if not targets:
             console.print(f"None of those {kind}s exist in Plex.")
             return
-        for user, pl in targets:
-            owner = f" [dim]for {escape(user)}[/dim]" if user else ""
-            count = pl.childCount if collection else pl.leafCount
-            console.print(f"  • {escape(pl.title)} [dim]({count} items)[/dim]{owner}")
-        if not yes and not typer.confirm(f"Delete {len(targets)} {kind}(s) from Plex?"):
-            raise typer.Abort()
-        for _, pl in targets:
-            pl.delete()
-        console.print(f"[green]Deleted {len(targets)} {kind}(s).[/green]")
+        confirm_delete(show, targets, kind, collection, yes)
 
     return app
+
+
+def confirm_delete(
+    show: Show,
+    targets: list[tuple[str | None, Session, str, Any]],
+    kind: str,
+    collection: bool,
+    yes: bool,
+) -> None:
+    """List what's about to be deleted, ask (unless `yes`), then delete it."""
+    for user, _, _, obj in targets:
+        owner = f" [dim]for {escape(user)}[/dim]" if user else ""
+        count = obj.childCount if collection else obj.leafCount
+        console.print(f"  • {escape(obj.title)} [dim]({count} items)[/dim]{owner}")
+    if not yes and not typer.confirm(f"Delete {len(targets)} {kind}(s) from Plex?"):
+        raise typer.Abort()
+    for _, session, key, obj in targets:
+        session.delete(show, key, obj, collection)
+    console.print(f"[green]Deleted {len(targets)} {kind}(s).[/green]")
 
 
 # --------------------------------------------------------------------- root app
