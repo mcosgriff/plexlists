@@ -489,6 +489,27 @@ class Session:
             if (col := self._lookup(show, k, cols, collection=True)) is not None
         ]
 
+    def orphans(
+        self, show: Show, *, collection: bool = False, title: str | None = None
+    ) -> list[tuple[str, Any]]:
+        """(key, playlist) for each playlist plexlists built for this show whose key is no
+        longer in the show file. Only playlists it remembers building count, so ones you
+        made yourself never do. With `collection`, collections in the show's library."""
+        ids = config.read_json(config.ids_state_file())
+        prefix = self._id_prefix(show, collection)
+        gone = {
+            id_key.removeprefix(prefix): rk
+            for id_key, rk in ids.items()
+            if id_key.startswith(prefix) and id_key.removeprefix(prefix) not in show.playlists
+        }
+        if not gone:
+            return []
+        found = self.collections(show, title) if collection else self.existing_playlists()
+        by_id = {str(obj.ratingKey): obj for obj in found.values()}
+        # Already deleted in Plex: nothing to prune, so stop remembering them.
+        self._forget_ids(show, [k for k, rk in gone.items() if rk not in by_id], collection)
+        return [(k, by_id[rk]) for k, rk in gone.items() if rk in by_id]
+
     def delete(self, show: Show, key: str, obj: Any, collection: bool = False) -> None:
         """Delete a playlist or collection from Plex, and forget its ID."""
         obj.delete()

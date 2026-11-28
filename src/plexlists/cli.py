@@ -2,7 +2,7 @@
 
 plexlists shows                         # available shows
 plexlists build-all                     # every show, e.g. from cron
-plexlists <show> list | show | build | posters | poster | pull-posters | remove
+plexlists <show> list | show | build | posters | poster | pull-posters | remove | prune
 plexlists login | status | logout | paths | new
 """
 
@@ -629,6 +629,48 @@ def make_show_app(show: Show) -> typer.Typer:
             return
         confirm_delete(show, targets, kind, collection, yes)
 
+    @app.command()
+    def prune(
+        yes: Annotated[
+            bool, typer.Option("--yes", "-y", help="Don't ask for confirmation.")
+        ] = False,
+        users: UsersOpt = None,
+        collection: CollectionOpt = False,
+        show_title: Annotated[
+            str,
+            typer.Option(
+                envvar=title_env(show),
+                help="The show's title as it appears in your Plex TV library.",
+                rich_help_panel="Plex connection",
+            ),
+        ] = show.title,
+        url: UrlOpt = None,
+        token: TokenOpt = None,
+    ) -> None:
+        """
+        Delete playlists that are no longer in the show file.
+
+        When you take a playlist out of the show file, the one plexlists built in
+        Plex stays until you prune it. Only playlists plexlists built are
+        considered, so ones you made yourself are never touched. Lists them and
+        asks first.
+        """
+        if collection and users:
+            raise typer.BadParameter("A collection is shared by every user: drop --user.")
+        kind = "collection" if collection else "playlist"
+        targets: list[tuple[str | None, Session, str, Any]] = []
+        with console.status("Connecting to Plex..."):
+            for user, session in sessions_for(connect_plex(url, token), users):
+                try:
+                    found = session.orphans(show, collection=collection, title=show_title)
+                except ShowNotFoundError as exc:
+                    raise fail(escape(str(exc))) from None
+                targets += [(user, session, k, obj) for k, obj in found]
+        if not targets:
+            console.print(f"No {kind}s to prune: every one plexlists built is in the show file.")
+            return
+        confirm_delete(show, targets, kind, collection, yes)
+
     return app
 
 
@@ -749,6 +791,13 @@ def make_app() -> typer.Typer:
                 "--quiet", "-q", help="Only print playlists that changed or have problems."
             ),
         ] = False,
+        prune: Annotated[
+            bool,
+            typer.Option(
+                "--prune",
+                help="Also delete playlists plexlists built that are no longer in a show file.",
+            ),
+        ] = False,
         url: UrlOpt = None,
         token: TokenOpt = None,
     ) -> None:
@@ -759,12 +808,29 @@ def make_app() -> typer.Typer:
         Shows that aren't in your Plex library are skipped. Exits with status 1 if
         a playlist couldn't be built, so a scheduler can report it. Missing episodes
         alone aren't a failure.
+
+        With --prune, playlists you've taken out of a show file are deleted without
+        asking (only ones plexlists built; see [cyan]plexlists <show> prune[/cyan]).
         """
         session = Session(connect_plex(url, token))
         existing = session.existing_playlists()
         failed = 0
         for show in shows.values():
             title = os.environ.get(title_env(show), show.title)
+            for key, pl in session.orphans(show) if prune else []:
+                try:
+                    if not dry_run:
+                        session.delete(show, key, pl)
+                        existing.pop(pl.title, None)
+                except Exception as exc:
+                    failed += 1
+                    err_console.print(
+                        f"[red]{escape(pl.title)}: couldn't delete: "
+                        f"{escape(f'{type(exc).__name__}: {exc}')}[/red]"
+                    )
+                    continue
+                verb = "would delete" if dry_run else "deleted"
+                console.print(f"[bold]{escape(pl.title)}[/bold]: {verb} (not in the show file)")
             try:
                 session.library(show, title)
             except ShowNotFoundError:

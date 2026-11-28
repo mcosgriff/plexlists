@@ -93,6 +93,7 @@ plexlists tng build --all             # create / update playlists in Plex
 plexlists tng build --all --user kid   # for a managed or shared user, not you
 plexlists tng build --all --collection # as collections, which every user sees
 plexlists tng remove borg             # delete a playlist from Plex
+plexlists tng prune                   # delete ones you took out of the show file
 plexlists status                      # login state and token expiry
 ```
 
@@ -110,7 +111,11 @@ you add seasons:
 ```
 
 It exits with status 1 if a playlist couldn't be built. The saved login renews
-its token when the command runs.
+its token when the command runs. Add `--prune` to also delete playlists you've
+taken out of a show file.
+
+plexlists remembers the Plex ID of every playlist and collection it builds, so
+`prune` only ever deletes those: playlists you made yourself are never touched.
 
 ## Holiday movies
 
