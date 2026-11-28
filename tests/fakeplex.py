@@ -162,7 +162,7 @@ class FakeShow:
     def section(self) -> Section | None:
         return self.library_section
 
-    def episodes(self) -> list[Item]:
+    def episodes(self, **_: Any) -> list[Item]:
         return self.eps
 
 

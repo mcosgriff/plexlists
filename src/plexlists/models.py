@@ -24,10 +24,16 @@ A show file looks like this (see src/plexlists/shows/ for full examples):
     episodes = [
         [2, "Q Who", "First contact with the Borg"],   # [season, title, note?]
         [3, "The Best of Both Worlds (1)"],
+        [3, "Sarek", { imdb = "tt0708769" }],          # optional: the episode's IMDb ID
         { film = "first_contact" },                    # a film from [films]
     ]
 
 The file name (minus .toml) is the show's key on the command line.
+
+An episode's `imdb` ID, when Plex knows the episode's ID too, settles which
+episode it is even if Plex titles it differently. The title is still used when
+it finds more (both parts of a two-parter stored as two files), and when Plex
+has no IMDb ID for the episode.
 
 A movies file has no TV show behind it, only films: set `movies = true`, and
 write each film straight into a playlist's `films` list. `imdb` matches the film
@@ -130,6 +136,7 @@ class Ep:
     title: str
     note: str = ""
     film: str | None = None  # key into Show.films; title is unused for films
+    imdb: str = ""  # the episode's IMDb ID, if known
 
 
 EPISODE_ORDERS = ("aired", "rating")
@@ -357,13 +364,25 @@ def _entry(raw: Any, where: str, films: dict[str, Film], movies: bool) -> Ep:
         raise ShowFileError(
             f'{where}: a movies file has only films: {{ name = "…", year = … }}, got {raw!r}'
         )
-    if isinstance(raw, list) and len(raw) in (2, 3):
+    if isinstance(raw, list) and 2 <= len(raw) <= 4:
         season, title, *rest = raw
+        extra = rest.pop() if rest and isinstance(rest[-1], dict) else {}
         note = rest[0] if rest else ""
-        if isinstance(season, int) and isinstance(title, str) and isinstance(note, str):
-            return Ep(season, title, note)
+        if (
+            isinstance(season, int)
+            and isinstance(title, str)
+            and isinstance(note, str)
+            and len(rest) <= 1
+        ):
+            if unknown := sorted(set(extra) - {"imdb"}):
+                raise ShowFileError(f"{where}: unknown {', '.join(unknown)} (can be imdb)")
+            imdb = _opt(extra, "imdb", str, "", where)
+            if imdb and not IMDB_RE.match(imdb):
+                raise ShowFileError(f"{where}: imdb must look like 'tt0708758', got {imdb!r}")
+            return Ep(season, title, note, imdb=imdb)
     raise ShowFileError(
-        f'{where}: expected [season, "title", "note"?] or {{ film = "key" }}, got {raw!r}'
+        f'{where}: expected [season, "title", "note"?, {{ imdb = "tt…" }}?] or '
+        f'{{ film = "key" }}, got {raw!r}'
     )
 
 

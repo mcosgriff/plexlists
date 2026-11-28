@@ -348,7 +348,9 @@ def apply_rules(show: Show, db: Database | None) -> Show:
         chosen = pick_episodes(episodes, p.rule)
         playlists[k] = replace(
             p,
-            episodes=tuple(Ep(e.season, e.title, f"IMDb {e.rating:.1f}") for e in chosen),
+            episodes=tuple(
+                Ep(e.season, e.title, f"IMDb {e.rating:.1f}", imdb=e.id) for e in chosen
+            ),
             unresolved="" if chosen else "no episodes on IMDb match the rule",
         )
     return replace(show, playlists=playlists)

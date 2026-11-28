@@ -3,6 +3,9 @@
 Episodes are matched by title rather than SxxEyy, so DVD-order vs. aired-order
 numbering doesn't matter. Multi-part episodes work whether Plex has them as
 separate parts ("Descent (1)", "Descent, Part II") or as one combined file.
+
+An entry's IMDb ID, when Plex knows the episode's ID too, wins over its title,
+except where the title finds more of the same story (see Library.match).
 """
 
 from __future__ import annotations
@@ -31,16 +34,31 @@ class Library:
         self.films = films or {}
         self.titles: dict[str, str] = {}  # norm(full title) -> title, for suggestions
         self.index: dict[str, list[tuple[int | None, Any]]] = {}  # norm(base) -> [(part, ep)]
+        self.by_imdb: dict[str, list[Any]] = {}  # IMDb ID -> episodes Plex gives that ID
         for e in episodes:
             base, part = split_part(e.title)
             self.index.setdefault(norm(base), []).append((part, e))
             self.titles[norm(e.title)] = e.title
+            for g in getattr(e, "guids", None) or []:
+                if g.id.startswith("imdb://"):
+                    self.by_imdb.setdefault(g.id.removeprefix("imdb://"), []).append(e)
 
     def match(self, ep: Ep) -> list[Any]:
-        """Plex items for one entry: [] if missing or ambiguous, several for a multi-part title."""
+        """Plex items for one entry: [] if missing or ambiguous, several for a multi-part title.
+
+        With an IMDb ID Plex knows, that episode is the answer, unless matching by title
+        finds it along with more parts of the same story: then the title's answer is.
+        """
         if ep.film:
             m = self.films.get(ep.film)
             return [m] if m is not None else []
+        by_title = self._match_title(ep)
+        by_id = sorted(self.by_imdb.get(ep.imdb, []), key=_order) if ep.imdb else []
+        if by_id and not {id(e) for e in by_id} <= {id(e) for e in by_title}:
+            return by_id
+        return by_title
+
+    def _match_title(self, ep: Ep) -> list[Any]:
         base, part = split_part(ep.title)
         q = norm(base)
         cands = self.index.get(q)

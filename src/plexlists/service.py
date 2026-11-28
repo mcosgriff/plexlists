@@ -184,7 +184,7 @@ class Session:
             if show.movies and not found:
                 raise ShowNotFoundError(f"None of {show.title}'s films are in a movie library.")
             films = {k: m for k, (m, _) in found.items()}
-            episodes = show_obj.episodes() if show_obj is not None else []
+            episodes = show_obj.episodes(params={"includeGuids": 1}) if show_obj is not None else []
             self._libraries[cache_key] = Library(episodes, films)
             self._show_objs[cache_key] = show_obj
             self._film_sections[cache_key] = {m.ratingKey: sec for m, sec in found.values()}

@@ -83,3 +83,24 @@ def test_builtin_playlists_pick_distinct_poster_artwork(shows) -> None:
         assert len(set(picks)) == len(picks), f"{show.slug}: repeated poster_from"
         for pick in picks:
             assert pick == "show" or pick in show.films or pick in titles, (show.slug, pick)
+
+
+def test_episode_imdb_id() -> None:
+    def parse(entry):
+        data = {
+            "show": {"title": "T"},
+            "playlists": [{"key": "a", "name": "A", "episodes": [entry]}],
+        }
+        return parse_show(data, "t").playlists["a"].episodes[0]
+
+    assert parse([2, "Q Who", {"imdb": "tt0708758"}]).imdb == "tt0708758"
+    ep = parse([2, "Q Who", "The Borg", {"imdb": "tt0708758"}])
+    assert (ep.note, ep.imdb) == ("The Borg", "tt0708758")
+    assert parse([2, "Q Who"]).imdb == ""
+    for bad, message in [
+        ([2, "Q Who", {"imdb": "0708758"}], "imdb must look like"),
+        ([2, "Q Who", {"tvdb": 1}], "unknown tvdb"),
+        ([2, "Q Who", "a", "b"], "expected"),
+    ]:
+        with pytest.raises(ShowFileError, match=message):
+            parse(bad)
