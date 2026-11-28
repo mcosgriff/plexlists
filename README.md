@@ -162,6 +162,42 @@ rule = { top = 10, seasons = [1, 3], min_votes = 1000, order = "rating" }
 
 The episodes are matched to your library by title, like any others.
 
+### Films by rule
+
+In a movies file, a rule picks from every film on IMDb, and the playlist holds
+the ones in your library, matched by IMDb ID:
+
+```toml
+[show]
+title = "IMDb Picks"
+movies = true
+prefix = ""
+
+[[playlists]]
+key = "80s-horror"
+name = "80s Horror"
+rule = { genres = ["Horror"], years = [1980, 1989], min_rating = 7 }
+
+[[playlists]]
+key = "best"
+name = "The Best of the Collection"
+rule = { top = 50, min_votes = 25000, order = "rating" }
+```
+
+| Key | Meaning |
+|---|---|
+| `genres` | IMDb genres a film must have, all of them: `["Horror", "Comedy"]`. |
+| `exclude_genres` | Genres it mustn't have. |
+| `years` | `[first, last]` release years. |
+| `min_rating`, `min_votes` | As for episodes. `min_votes` is 1000 unless you set it, to keep obscure titles out. |
+| `types` | IMDb title types: `["movie"]` by default; also `"tvMovie"`, `"tvSpecial"`, `"video"`. |
+| `top` | Only the best-rated this many *of the ones you have*. |
+| `order` | `"year"` (default) or `"rating"`, best first. |
+
+Save it as `<config dir>/shows/picks.toml` and it's a show like any other:
+`plexlists picks build --all --collection`. Films you don't have aren't listed as
+missing; the playlist grows as you add them to Plex.
+
 ## Holiday movies
 
 `holidays` is a movies file: no TV show, only films, one list per holiday.

@@ -66,6 +66,8 @@ def find_films(
             if f.imdb and f.imdb in by_imdb:
                 found[key] = (by_imdb[f.imdb], section)
                 continue
+            if not f.search_fallback:
+                continue
             try:
                 hits = section.search(title=f.search)
             except Exception:

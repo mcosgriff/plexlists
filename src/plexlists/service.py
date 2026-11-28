@@ -133,6 +133,21 @@ def _with_rename(action: str, renamed: str | None, dry_run: bool) -> str:
     return rename if action == "unchanged" else f"{rename}, {action}"
 
 
+def _owned(show: Show, entries: list[EntryResult], top: int) -> list[EntryResult]:
+    """A film rule's entries cover all of IMDb: keep the films Plex has, and with `top`,
+    only the best-rated that many of them, still in the rule's order."""
+    owned = [r for r in entries if r.items]
+    if top:
+
+        def score(r: EntryResult) -> tuple[float, int]:
+            film = show.films[r.ep.film or ""]
+            return (-film.rating, -film.votes)
+
+        best = {id(r) for r in sorted(owned, key=score)[:top]}
+        owned = [r for r in owned if id(r) in best]
+    return owned
+
+
 def _image_url(item: Any, attr: str) -> str | None:
     """A Plex item's thumbUrl/artUrl, falling back to the other one."""
     other = "thumbUrl" if attr == "artUrl" else "artUrl"
@@ -191,11 +206,14 @@ class Session:
 
     def match(self, show: Show, key: str, title: str | None = None) -> MatchResult:
         lib = self.library(show, title)
+        playlist = show.playlists[key]
         entries = []
-        for ep in show.playlists[key].episodes:
+        for ep in playlist.episodes:
             items = lib.match(ep)
             sugg = lib.suggest(ep) if not items and not ep.film else []
             entries.append(EntryResult(ep, items, sugg))
+        if playlist.rule and playlist.rule.films:
+            entries = _owned(show, entries, playlist.rule.top)
         return MatchResult(key, entries)
 
     def backdrop(self, show: Show, key: str, title: str | None = None) -> bytes | None:

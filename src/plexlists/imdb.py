@@ -25,7 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from plexlists import config
-from plexlists.models import Ep, Rule, Show
+from plexlists.models import Ep, Film, Rule, Show
 
 BASE_URL = "https://datasets.imdbws.com/"
 FILES = ("title.ratings", "title.basics", "title.episode")
@@ -234,13 +234,22 @@ class Database:
         ).fetchall()
         return [self._title(r) for r in rows]
 
-    def films(self, types: tuple[str, ...], min_votes: int, min_rating: float) -> Iterator[Title]:
-        """Rated films of these types, most-voted first."""
+    def films(
+        self,
+        types: tuple[str, ...],
+        min_votes: int,
+        min_rating: float,
+        years: tuple[int, int] = (0, 10**4),
+        genres: tuple[str, ...] = (),
+    ) -> Iterator[Title]:
+        """Rated films of these types, most-voted first. `genres` narrows the search;
+        check each film's genres exactly afterwards."""
         marks = ",".join("?" * len(types))
+        like = "".join(" AND genres LIKE ?" for _ in genres)
         rows = self.db.execute(
             f"SELECT * FROM titles WHERE type IN ({marks}) AND votes >= ? AND rating >= ? "
-            "ORDER BY votes DESC",
-            (*types, min_votes, min_rating),
+            f"AND year BETWEEN ? AND ?{like} ORDER BY votes DESC",
+            (*types, min_votes, min_rating, *years, *(f"%{g}%" for g in genres)),
         )
         for r in rows:
             yield self._title(r)
@@ -276,6 +285,49 @@ def pick_episodes(episodes: list[Title], rule: Rule) -> list[Title]:
     return best
 
 
+def pick_films(db: Database, rule: Rule) -> list[Title]:
+    """Every film a rule allows, best-rated first. Which of them you have is up to Plex."""
+    first, last = rule.years or (0, 10**4)
+    want, avoid = set(rule.genres), set(rule.exclude_genres)
+    films = [
+        f
+        for f in db.films(rule.types, rule.min_votes, rule.min_rating, (first, last), rule.genres)
+        if want <= set(f.genres) and not avoid & set(f.genres)
+    ]
+    return sorted(films, key=lambda f: (-f.rating, -f.votes))
+
+
+def _film_rules(show: Show, db: Database) -> Show:
+    """A movies file with its rule playlists' films filled in, in each rule's order."""
+    playlists, films = dict(show.playlists), dict(show.films)
+    for k, p in show.playlists.items():
+        if p.rule is None:
+            continue
+        chosen = pick_films(db, p.rule)
+        if p.rule.order == "year":
+            chosen.sort(key=lambda f: (f.year or 0, f.title))
+        for f in chosen:
+            films.setdefault(
+                f.id,
+                Film(
+                    f.title,
+                    f.title,
+                    f.year or 0,
+                    f.minutes or 120,
+                    f.id,
+                    rating=f.rating,
+                    votes=f.votes,
+                    search_fallback=False,
+                ),
+            )
+        playlists[k] = replace(
+            p,
+            episodes=tuple(Ep(None, f.title, f"IMDb {f.rating:.1f}", film=f.id) for f in chosen),
+            unresolved="" if chosen else "no films on IMDb match the rule",
+        )
+    return replace(show, playlists=playlists, films=films)
+
+
 def apply_rules(show: Show, db: Database | None) -> Show:
     """The show with each rule playlist's episodes filled in from IMDb's data. Without
     data, they stay empty and say why in `unresolved`."""
@@ -284,6 +336,8 @@ def apply_rules(show: Show, db: Database | None) -> Show:
         return show
     if db is None:
         return _unresolved(show, "no IMDb data yet: run `plexlists imdb update`")
+    if show.movies:
+        return _film_rules(show, db)
     series = show.imdb or (s.id if (s := db.find_series(show.title)) else "")
     if not series:
         return _unresolved(show, f"'{show.title}' isn't a series on IMDb: set imdb in [show]")

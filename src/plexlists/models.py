@@ -73,6 +73,21 @@ IMDb with the show's exact title):
 The episodes are matched by title like any others, and the list follows IMDb's
 ratings each time the data is updated.
 
+In a movies file, a rule picks films from all of IMDb, and the playlist holds the
+ones in your library:
+
+    [[playlists]]
+    key = "80s-horror"
+    name = "80s Horror"
+    rule = { genres = ["Horror"], years = [1980, 1989], min_rating = 7, top = 25 }
+    # genres          IMDb genres a film must have, all of them
+    # exclude_genres  genres it mustn't have
+    # years           [first, last] release years
+    # types           IMDb title types: ["movie"] (default), "tvMovie", "tvSpecial", "video"
+    # min_votes       1000 by default for films, so obscure titles stay out
+    # top             the best-rated this many that you have
+    # order           "year" (default) or "rating"
+
 `poster_from` picks the Plex artwork behind a generated poster: an episode title
 (its still), a key from [films] (the film's art), or "show" (the show's
 background). Without it, the playlist's first episode is used.
@@ -82,7 +97,7 @@ from __future__ import annotations
 
 import re
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -104,6 +119,9 @@ class Film:
     year: int
     minutes: int = 120
     imdb: str = ""  # IMDb ID, e.g. "tt0319343"; "" = match by search word and year
+    rating: float = 0.0  # IMDb rating, for films a rule chose
+    votes: int = 0
+    search_fallback: bool = True  # look it up by title when Plex has no IMDb ID for it
 
 
 @dataclass(frozen=True)
@@ -114,21 +132,32 @@ class Ep:
     film: str | None = None  # key into Show.films; title is unused for films
 
 
-RULE_ORDERS = ("aired", "rating")
+EPISODE_ORDERS = ("aired", "rating")
+FILM_ORDERS = ("year", "rating")
+FILM_TYPES = ("movie", "tvMovie", "tvSpecial", "video")
+FILM_MIN_VOTES = 1000
 
 
 @dataclass(frozen=True)
 class Rule:
     """A playlist built from IMDb's ratings instead of a list. See imdb.apply_rules."""
 
-    top: int = 0  # 0 = every episode that qualifies
+    top: int = 0  # 0 = every episode (or film you have) that qualifies
     min_rating: float = 0.0
     min_votes: int = 0
-    seasons: tuple[int, int] | None = None
-    order: str = "aired"
+    seasons: tuple[int, int] | None = None  # episodes only
+    order: str = "aired"  # episodes: aired | rating; films: year | rating
+    # Films only:
+    films: bool = False
+    genres: tuple[str, ...] = ()  # must have all of these
+    exclude_genres: tuple[str, ...] = ()
+    years: tuple[int, int] | None = None
+    types: tuple[str, ...] = ("movie",)
 
     def describe(self) -> str:
         """'The 25 highest-rated episodes on IMDb, in the order they aired'."""
+        if self.films:
+            return self._describe_films()
         text = (
             f"The {self.top} highest-rated episodes on IMDb"
             if self.top
@@ -140,6 +169,23 @@ class Rule:
             first, last = self.seasons
             text += f", season {first}" if first == last else f", seasons {first}–{last}"
         return text + (", in the order they aired" if self.order == "aired" else ", best first")
+
+    def _describe_films(self) -> str:
+        """'Your 25 highest-rated Horror films on IMDb, by year', with any years and limits."""
+        kind = " and ".join(self.genres) + " films" if self.genres else "films"
+        text = (
+            f"Your {self.top} highest-rated {kind} on IMDb"
+            if self.top
+            else f"{kind.capitalize()} on IMDb"
+        )
+        if self.years:
+            first, last = self.years
+            text += f", {first}" if first == last else f", {first}–{last}"
+        if self.min_rating:
+            text += f", rated {self.min_rating:g} or higher"
+        if self.exclude_genres:
+            text += f", not {' or '.join(self.exclude_genres)}"
+        return text + (", by year" if self.order == "year" else ", best first")
 
 
 @dataclass(frozen=True)
@@ -241,24 +287,50 @@ def _range(table: dict[str, Any], key: str, where: str) -> tuple[int, int] | Non
     return val[0], val[1]
 
 
-def _rule(raw: Any, where: str) -> Rule:
+def _words(
+    table: dict[str, Any], key: str, where: str, default: tuple[str, ...] = ()
+) -> tuple[str, ...]:
+    val = _opt(table, key, list, list(default), where)
+    if not all(isinstance(v, str) and v for v in val):
+        raise ShowFileError(f"{where}: '{key}' must be a list of names, got {val!r}")
+    return tuple(val)
+
+
+def _rule(raw: Any, where: str, movies: bool) -> Rule:
     where = f"{where} rule"
     if not isinstance(raw, dict):
         raise ShowFileError(f"{where}: must be a table, like {{ top = 25 }}")
-    allowed = {"top", "min_rating", "min_votes", "seasons", "order"}
+    allowed = {"top", "min_rating", "min_votes", "order"} | (
+        {"genres", "exclude_genres", "years", "types"} if movies else {"seasons"}
+    )
     if unknown := sorted(set(raw) - allowed):
         raise ShowFileError(
             f"{where}: unknown {', '.join(unknown)} (can be {', '.join(sorted(allowed))})"
         )
-    order = _opt(raw, "order", str, "aired", where)
-    if order not in RULE_ORDERS:
-        raise ShowFileError(f"{where}: 'order' must be one of {', '.join(RULE_ORDERS)}")
-    return Rule(
+    orders = FILM_ORDERS if movies else EPISODE_ORDERS
+    order = _opt(raw, "order", str, orders[0], where)
+    if order not in orders:
+        raise ShowFileError(f"{where}: 'order' must be one of {', '.join(orders)}")
+    rule = Rule(
         top=_count(raw, "top", where),
         min_rating=_number(raw, "min_rating", where),
-        min_votes=_count(raw, "min_votes", where),
-        seasons=_range(raw, "seasons", where),
+        min_votes=_count(raw, "min_votes", where)
+        if "min_votes" in raw
+        else (FILM_MIN_VOTES if movies else 0),
         order=order,
+    )
+    if not movies:
+        return replace(rule, seasons=_range(raw, "seasons", where))
+    types = _words(raw, "types", where, ("movie",))
+    if bad := [t for t in types if t not in FILM_TYPES]:
+        raise ShowFileError(f"{where}: unknown type {bad[0]!r} (can be {', '.join(FILM_TYPES)})")
+    return replace(
+        rule,
+        films=True,
+        genres=_words(raw, "genres", where),
+        exclude_genres=_words(raw, "exclude_genres", where),
+        years=_range(raw, "years", where),
+        types=types,
     )
 
 
@@ -339,9 +411,7 @@ def parse_show(data: dict[str, Any], slug: str, source: Path | None = None) -> S
         if "rule" in p:
             if field_name in p:
                 raise ShowFileError(f"{pw}: has both 'rule' and '{field_name}': pick one")
-            if movies:
-                raise ShowFileError(f"{pw}: a movies file can't have a rule playlist yet")
-            rule = _rule(p["rule"], pw)
+            rule = _rule(p["rule"], pw, movies)
             episodes: tuple[Ep, ...] = ()
         else:
             raw_eps = _req(p, field_name, list, pw)
